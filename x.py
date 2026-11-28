@@ -3320,6 +3320,8 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
     height: 36px !important;
     box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4) !important;
     z-index: 999999 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
 }
 
 /* إخفاء النص الإنجليزي المشوه داخل زر الطي والفتح فقط */
