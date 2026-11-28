@@ -3305,10 +3305,10 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
             border-color: #10B981 !important; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
         }
         section[data-testid="stSidebar"] { background-color: #0B0F19 !important; border-left: 1px solid #1E293B !important; }
-/* 📱 زر احترافي نظيف لطي وتكبير الشريط الجانبي في كل الحالات */
+/* 📱 زر احترافي واحد فقط لطي وتكبير الشريط الجانبي دون المساس بأزرار الشريط العلوي */
 [data-testid="stSidebarCollapseButton"],
 [data-testid="collapsedControl"],
-[data-testid="stHeader"] button[kind="header"] {
+[data-testid="stExpandSidebarButton"] {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -3316,20 +3316,19 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
     color: #022C22 !important;
     border-radius: 10px !important;
     padding: 6px 14px !important;
-    min-width: 95px !important;
+    min-width: 105px !important;
     height: 36px !important;
     box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4) !important;
     z-index: 999999 !important;
-    margin: 6px !important;
 }
 
-/* إخفاء النص الإنجليزي المشوه في كل أزرار الشريط العلوي والجانبي */
+/* إخفاء النص الإنجليزي المشوه داخل زر الطي والفتح فقط */
 [data-testid="stSidebarCollapseButton"] span,
 [data-testid="collapsedControl"] span,
-[data-testid="stHeader"] button[kind="header"] span,
+[data-testid="stExpandSidebarButton"] span,
 [data-testid="stSidebarCollapseButton"] svg,
 [data-testid="collapsedControl"] svg,
-[data-testid="stHeader"] button[kind="header"] svg {
+[data-testid="stExpandSidebarButton"] svg {
     display: none !important;
 }
 
@@ -3345,7 +3344,8 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
 /* زر الفتح عندما تكون القائمة مطوية */
 [data-testid="collapsedControl"] button::after,
 [data-testid="collapsedControl"]::after,
-[data-testid="stHeader"] button[kind="header"]::after {
+[data-testid="stExpandSidebarButton"] button::after,
+[data-testid="stExpandSidebarButton"]::after {
     content: "☰ القائمة";
     font-family: 'IBM Plex Sans Arabic', sans-serif !important;
     font-size: 13.5px !important;
