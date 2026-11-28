@@ -1108,8 +1108,48 @@ st.markdown("""
 # [القسم الرابع]: إدارة ومزامنة جدول قاعدة بيانات الـ Auth وجدار الحماية الاستباقي للثغرات
 # ========================================================
 # صياغة ومزامنة جدول الـ Auth لقراءة كلمات سر المشتركين في نفس الحاوية الموحدة حياً
-db_conn = sqlite3.connect("saas_security_vault.db", timeout=10)
+db_conn = sqlite3.connect("saas_security_vault.db", timeout=15)
+db_cursor = db_conn.cursor()
+
+db_cursor.execute("""
+    CREATE TABLE IF NOT EXISTS saas_users_auth (
+        email TEXT PRIMARY KEY,
+        password TEXT,
+        status TEXT,
+        package TEXT,
+        created_at TEXT,
+        phone TEXT
+    )
+""")
+
+# فحص وترقية الجدول القديم المحفوظ في GitHub تلقائياً
+existing_cols = [col for col in db_cursor.execute("PRAGMA table_info(saas_users_auth)").fetchall()]
+
+if "package" not in existing_cols:
+    db_cursor.execute("ALTER TABLE saas_users_auth ADD COLUMN package TEXT DEFAULT 'الباقة الأساسية المبتدئة (29k)'")
+    if "plan" in existing_cols:
+        db_cursor.execute("UPDATE saas_users_auth SET package = plan WHERE package IS NULL OR package = ''")
+
+if "created_at" not in existing_cols:
+    db_cursor.execute("ALTER TABLE saas_users_auth ADD COLUMN created_at TEXT")
+
+if "phone" not in existing_cols:
+    db_cursor.execute("ALTER TABLE saas_users_auth ADD COLUMN phone TEXT")
+
+db_conn.commit()
+
+db_cursor.execute("SELECT COUNT(*) FROM saas_users_auth WHERE email = 'daymaabdaalhmdllh@gmail.com'")
+account_exists = db_cursor.fetchone()
+if account_exists == 0 and "destroyed_flag" not in st.session_state:
+    now_seed = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    db_cursor.execute(
+        "INSERT OR IGNORE INTO saas_users_auth (email, password, status, package, created_at, phone) VALUES (?, ?, ?, ?, ?, ?)",
+        ('daymaabdaalhmdllh@gmail.com', '123456', '🟢 مفعّل ونشط', 'الباقة السيبرانية الخارقة (65k)', now_seed, '0000000000')
+    )
+    db_conn.commit()
+
 db_conn.close()
+
 
 # دالة التدمير الفوري لأي حساب في قاعدة البيانات دون إعطاب الاتصالات المفتوحة حياً
 def delete_email_completely(email_to_delete):
