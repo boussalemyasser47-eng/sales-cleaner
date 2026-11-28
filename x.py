@@ -1893,7 +1893,6 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
                 </style>
 
-                </style>
 <div id="top-nav-sec" class="fixed-top-navbar">
 <div style="text-align: right;">
 <span style="color:#F8FAFC; font-weight:900; font-size:20px;">Tijaratna <span style="color:#10B981;">DataDZ</span></span>
