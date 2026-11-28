@@ -12,30 +12,39 @@ def save_to_github_fast(filename="saas_security_vault.db", folder=""):
     repo = st.secrets.get("GITHUB_REPO")
     if not token or not repo:
         return
+
     def _task(tk, rp, fname, fldr):
         with GITHUB_SYNC_LOCK:
             try:
                 if not os.path.exists(fname):
                     return
+                # قراءة أحدث نسخة من الملف محلياً داخل القفل لمنع الكتابة فوق بيانات حديثة
                 with open(fname, "rb") as f:
-                    content = base64.b64encode(f.read()).decode("utf-8")
-                
-                github_path = f"{fldr}/{fname}" if fldr else fname
-                api_base = "https://" + "api" + "." + "github" + "." + "com/repos"
+                    raw_bytes = f.read()
+                content = base64.b64encode(raw_bytes).decode("utf-8")
 
+                github_path = f"{fldr}/{fname}" if fldr else fname
+                api_base = "https://github.com"
                 url = f"{api_base}/{rp}/contents/{github_path}"
                 headers = {
                     "Authorization": f"Bearer {tk}",
                     "Accept": "application/vnd.github.v3+json"
                 }
-                res = requests.get(url, headers=headers)
-                sha = res.json().get("sha") if res.status_code == 200 else None
-                data = {"message": f"Update {github_path}", "content": content}
-                if sha:
-                    data["sha"] = sha
-                requests.put(url, json=data, headers=headers)
+
+                # محاولتان لتفادي تعارض الـ SHA (HTTP 409) عند التزامن
+                for _ in range(2):
+                    res = requests.get(url, headers=headers, timeout=10)
+                    sha = res.json().get("sha") if res.status_code == 200 else None
+                    data = {"message": f"Sync {github_path}", "content": content}
+                    if sha:
+                        data["sha"] = sha
+                    put_res = requests.put(url, json=data, headers=headers, timeout=15)
+                    if put_res.status_code in (200, 201):
+                        break
+                    time.sleep(0.5)
             except Exception as e:
-                print("GitHub Exception:", e)
+                print("GitHub Sync Exception:", e)
+
     threading.Thread(target=_task, args=(token, repo, filename, folder), daemon=True).start()
 
 # استرجاع البيانات مرة واحدة عند تشغيل الموقع
@@ -489,11 +498,13 @@ def generate_thermal_label_pdf(shop_name, customer_name, customer_phone, custome
     inner_elements.append(Spacer(1, 6))
     
     # بيانات الشحن والزبون (عربي مفصول عن التاريخ والأرقام لتفادي المستطيلات)
+    # بيانات الشحن والزبون مع معالجة النصوص العربية لمنع التقطع والانعكاس
     inner_elements.append(Paragraph(f"{fix_arabic('التاريخ')} : {current_date}", label_normal))
-    inner_elements.append(Paragraph(f"{fix_arabic('الزبون')} : {customer_name}", label_normal))
+    inner_elements.append(Paragraph(f"{fix_arabic('الزبون')} : {fix_arabic(customer_name)}", label_normal))
     inner_elements.append(Paragraph(f"{fix_arabic('الهاتف')} : {customer_phone}", label_normal))
-    inner_elements.append(Paragraph(f"{fix_arabic('العنوان')} : {customer_address}", label_normal))
-    inner_elements.append(Paragraph(f"{fix_arabic('المنتج')} : {product_name}", label_normal))
+    inner_elements.append(Paragraph(f"{fix_arabic('العنوان')} : {fix_arabic(customer_address)}", label_normal))
+    inner_elements.append(Paragraph(f"{fix_arabic('المنتج')} : {fix_arabic(product_name)}", label_normal))
+
     
     inner_elements.append(Spacer(1, 4))
     price_str = f"{final_total:,.2f} DA"
@@ -3647,10 +3658,11 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
                         st.session_state["hologram_tag"] = "⚠️ إدخال مجهول"
                         
                     # تطبيق شروط حجب ميزات الأدوات والتدرج الذكي للباقات
-                    if user_package == "29k" and detected_intent in ["shipping", "marketing"]:
+                    # تطبيق شروط حجب ميزات الأدوات والتدرج الذكي للباقات باستخدام (in)
+                    if "29k" in user_package and detected_intent in ["shipping", "marketing"]:
                         st.session_state["merchant_chat_reply"] = "🔒 **المساعد:** ميزات الذكاء الاصطناعي المتقدمة مقفلة في باقتك الحالية (الأساسية)! قم بالترقية الآن لتفعيل العقل التسويقي وحلول الشحن الذكية."
-                    elif user_package == "45k" and detected_intent == "marketing":
-                        st.session_state["merchant_chat_reply"] = "🔒 **المساعد:** نصائح التسويق الذكي وإعلانات الفيسبوك المتقدمة تتطلب الباقة السيبرانية الأعلى. يرجى الترقية لتفعيلها."
+                    elif "45k" in user_package and detected_intent == "marketing":
+                        st.session_state["merchant_chat_reply"] = "🔒 **المساعد:** نصائح التسويق الذكي وإعلانات الفيسبوك المتقدمة تتطلب الباقة السيبرانية الأعلى (65k). يرجى الترقية لتفعيلها."
                     else:
                         if detected_intent == "shipping":
                             st.session_state["merchant_chat_reply"] = "📌 **رادار الشحن:** ركز حملاتك على ولايات الوسط والشرق لضمان سرعة التوصيل وزيادة نسبة استلام الطرود (Livraison) وتفادي المرتجعات."
@@ -3658,12 +3670,13 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
                             st.session_state["merchant_chat_reply"] = "📞 **إستراتيجية التثبيت:** اتصل بالزبون فوراً لتأكيد الشراء (Confirmation)، واستخدم لهجة محترمة شاملة سعر الشحن لتفادي الرفض."
                         elif detected_intent == "stock":
                             st.session_state["merchant_chat_reply"] = "📦 **مراقبة المخزون:** إذا انخفضت كمية أي منتج لأقل من 5 قطع، أطلق فوراً 'عرض القطعة الأخيرة' بتخفيض 10% لتصفية الستوك وضخ السيولة."
-                        elif detected_intent == "marketing" and user_package == "65k":
+                        elif detected_intent == "marketing" and "65k" in user_package:
                             st.session_state["merchant_chat_reply"] = "🚀 **العقل التسويقي الذكي:** للتحجيم الناجح، أطلق إعلانات CBO باستهداف عريض (Broad) في الجزائر، واستخدم فلاتر الهاشتاغات الحالية لتيك توك مع ميزانية فحص 10$ يومياً."
                         else:
                             st.sidebar.toast("🔍 جاري البحث في قاعدة المعرفة المتاحة...")
                             st.session_state["merchant_chat_reply"] = "⚠️ **إدخال غير مفهوم:** لم أتمكن من تحديد مرادك بدقة! يرجى كتابة سؤال واضح أو الاستعانة بدليل المواضيع في الأسفل."
                     st.rerun()
+
             # 🎬 [حقن الترقية السينمائية الثلاثية الموحدة مع استقرار الهيكل الخارجي]
             st.sidebar.markdown(f"""
                 <style>
@@ -3850,9 +3863,10 @@ if "choice" in locals() or "choice" in globals():
         with stat_col1: st.metric(label="💰 إجمالي مداخيل المبيعات", value=f"{total_sales_db['final_total'].sum():,.2f} DA")
         with stat_col2: st.metric(label="🧾 عدد الفواتير الصادرة", value=f"{len(total_sales_db)} فاتورة")
         with stat_col3:
-            try: stock_val = int(total_stock_db['total_qty'].values) if not total_stock_db.empty and total_stock_db['total_qty'].values is not None else 0
-            except: stock_val = 0
+            val_raw = total_stock_db['total_qty'].iloc[0] if not total_stock_db.empty else 0
+            stock_val = int(val_raw) if pd.notna(val_raw) else 0
             st.metric(label="📦 قطع متوفرة بالمستودع", value=f"{stock_val} حبة")
+
             
         st.markdown("---")
         col_left, col_right = st.columns(2)
@@ -4125,6 +4139,7 @@ if "choice" in locals() or "choice" in globals():
                         b_date = datetime.now().strftime("%Y-%m-%d %H:%M")
                         b_month = datetime.now().strftime("%Y-%m")
 
+                        skipped_stock = []
                         with zipfile.ZipFile(zip_inv_buf, "w", zipfile.ZIP_DEFLATED) as zf:
                             for idx_b, r_b in df_bulk.iterrows():
                                 c_nm = str(r_b.get("customer_name", f"زبون_{idx_b+1}")).strip()
@@ -4137,9 +4152,19 @@ if "choice" in locals() or "choice" in globals():
                                 sub_v = pr_val * qt_val
                                 tot_v = sub_v + sh_val
 
+                                # التحقق من وجود المنتج وكفاية الكمية في المخزون قبل الخصم
+                                stk_chk = pd.read_sql("SELECT available_qty FROM store_stock WHERE product_name = ?", conne, params=(p_nm,))
+                                if stk_chk.empty:
+                                    skipped_stock.append(f"{c_nm} (المنتج '{p_nm}' غير مسجل بالمخزون)")
+                                    continue
+                                avail_now = int(stk_chk['available_qty'].iloc[0])
+                                if avail_now < qt_val:
+                                    skipped_stock.append(f"{c_nm} (المتوفر من '{p_nm}': {avail_now} فقط)")
+                                    continue
+
                                 # فحص رادار القائمة السوداء
                                 ret_c = pd.read_sql("SELECT COUNT(*) as cnt FROM v4_customer_invoices WHERE customer_phone = ? AND order_status LIKE '%مرتجع%'", conne, params=(c_ph,))
-                                if not ret_c.empty and int(ret_c['cnt'].tolist().pop(0)) > 0:
+                                if not ret_c.empty and int(ret_c['cnt'].iloc[0]) > 0:
                                     blacklisted_found.append(f"{c_nm} ({c_ph})")
 
                                 cursor.execute("UPDATE store_stock SET available_qty = available_qty - ? WHERE product_name = ?", (qt_val, p_nm))
@@ -4155,9 +4180,12 @@ if "choice" in locals() or "choice" in globals():
                         st.session_state["bulk_invoices_zip"] = zip_inv_buf.getvalue()
                         st.session_state["bulk_generated_cnt"] = generated_count
 
+                        if skipped_stock:
+                            st.warning("⚠️ تم تجاوز الطلبيات التالية لعدم توفر المخزون الكافي:\n- " + "\n- ".join(skipped_stock))
                         if blacklisted_found:
                             st.error(f"🚨 تنبيه القائمة السوداء: تم رصد أرقام لديها مرتجعات سابقة: {', '.join(blacklisted_found)}")
                         st.success(f"🎉 تم تسجيل وتوليد ({generated_count}) فاتورة PDF بنجاح!")
+
                 except Exception as e_bulk:
                     st.error(f"⚠️ تأكد من مطابقة أعمدة الملف للنموذج: {e_bulk}")
 
@@ -4652,8 +4680,39 @@ if "choice" in locals() or "choice" in globals():
                         full_script_markdown = f"{s1}\n\n{s2}\n\n{s3}\n\n{s4}"
                         
                         st.markdown(f"""<div style="background: rgba(0, 255, 240, 0.02); border: 1px solid #00fff0; border-radius: 10px; padding: 16px; margin-bottom: 12px; box-shadow: 0 0 10px rgba(0, 255, 240, 0.1); direction: rtl; text-align: right;"><b style="color: #00fff0; font-size: 14px;">🎥 خطة إنتاج وفيديو السيناريو (Ad Video Script):</b><br><div style="color: #ffffff; font-size: 14px; line-height: 1.8; margin-top: 10px; white-space: pre-line;">{full_script_markdown}</div></div>""", unsafe_allow_html=True)
+                       
                         st.download_button(label="📥 تحميل ملف السيناريو بالثواني كاملاً", data=full_script_markdown.encode('utf-8'), file_name="video_script.txt", mime="text/plain")
+                    with t_radar:
+                        st.write(f"📡 **خطة الاستهداف الذكية لمنصة ({platform_choice}) في السوق الجزائري:**")
+                        tags_str = "#الجزائر #توصيل_سريع #الدفع_عند_الاستلام #تخفيضات #تسوق_اونلاين #Algerie #DZ"
+                        st.markdown(f"""
+                        <div style="background: rgba(0, 255, 240, 0.04); border: 1px solid #00fff0; border-radius: 10px; padding: 15px; direction: rtl; text-align: right;">
+                            <p style="color: #00fff0; font-weight: bold; margin-top: 0;">🎯 إعدادات الجمهور والولايات المقترحة:</p>
+                            <p style="color: #fff; font-size: 13.5px; line-height: 1.7;">
+                                • <b>الولايات ذات أعلى نسبة استلام (Livraison):</b> الجزائر العاصمة، وهران، سطيف، قسنطينة، البليدة، تيزي وزو، بجاية، عنابة، باتنة.<br>
+                                • <b>الفئة العمرية المثالية:</b> من 22 إلى 48 سنة (ذوو القدرة الشرائية الجاهزة).<br>
+                                • <b>نوع الاستهداف:</b> استهداف واسع (Broad Targeting) وترك خوارزمية <b>{platform_choice}</b> تلتقط المشترين عبر الفيديو.<br>
+                                • <b>الهاشتاغات المقترحة:</b> <span style="color: #ffaa00;">{tags_str}</span>
+                            </p>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                    with t_roi:
+                        st.write("💎 **محاكاة العائد على الاستثمار (ROI) للميزانية اليومية:**")
+                        budget_dzd = daily_budget * 240  # سعر الصرف الموازي التقريبي
+                        est_cost_per_order = 480  # متوسط تكلفة الطلبية (2 دولار)
+                        est_orders = max(1, int(budget_dzd / est_cost_per_order))
+                        confirmed_orders = max(1, int(est_orders * 0.75))  # بافتراض نسبة استلام 75%
+                        expected_revenue = confirmed_orders * prod_price
+                        net_est = expected_revenue - budget_dzd
+
+                        r_c1, r_c2, r_c3 = st.columns(3)
+                        r_c1.metric("💵 الميزانية بالدينار", f"{budget_dzd:,.0f} DA")
+                        r_c2.metric("📦 الطلبيات المؤكدة المتوقعة", f"{confirmed_orders} طلبية")
+                        r_c3.metric("💰 المداخيل الإجمالية المتوقعة", f"{expected_revenue:,.0f} DA", delta=f"صافي بعد الإعلان: {net_est:,.0f} DA")
+                      
         render_marketing_hub_cyber_edition()
+
         
     # قفل فوري لقناة الاتصال بالـ DB مع نهاية المتجر لتجنب حدوث Lock حماية للـ RAM
     elif choice == "⚙️ إعدادات الحساب والأمان":
