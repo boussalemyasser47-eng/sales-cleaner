@@ -1893,22 +1893,23 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
                 </style>
 
-                <div id="top-nav-sec" class="fixed-top-navbar">
-                    <div style="text-align: right;">
-                        <span style="color:#F8FAFC; font-weight:900; font-size:20px;">Tijaratna <span style="color:#10B981;">DataDZ</span></span>
-                        <div style="color:#94A3B8; font-size:10.5px;">منصة التجارة الإلكترونية الذكية 🇩🇿</div>
-                    </div>
-                    <div class="f-nav-links">
-                        <a href="#why-us-sec">المميزات</a>
-                        <a href="#steps-sec">طريقة العمل</a>
-                        <a href="#faq-sec">الأسئلة الشائعة</a>
-                        <a href="?go=support" target="_self">الدعم والشكاوى</a>
-                    </div>
-                    <div class="f-nav-btns">
-                        <a href="?go=login" target="_self" class="btn-nav-sec">تسجيل الدخول</a>
-                        <a href="?go=register" target="_self" class="btn-nav-pri">إنشاء حساب</a>
-                    </div>
-                </div>
+                </style>
+<div id="top-nav-sec" class="fixed-top-navbar">
+<div style="text-align: right;">
+<span style="color:#F8FAFC; font-weight:900; font-size:20px;">Tijaratna <span style="color:#10B981;">DataDZ</span></span>
+<div style="color:#94A3B8; font-size:10.5px;">منصة التجارة الإلكترونية الذكية 🇩🇿</div>
+</div>
+<div class="f-nav-links">
+<a href="#why-us-sec">المميزات</a>
+<a href="#steps-sec">طريقة العمل</a>
+<a href="#faq-sec">الأسئلة الشائعة</a>
+<a href="?go=support" target="_self">الدعم والشكاوى</a>
+</div>
+<div class="f-nav-btns">
+<a href="?go=login" target="_self" class="btn-nav-sec">تسجيل الدخول</a>
+<a href="?go=register" target="_self" class="btn-nav-pri">إنشاء حساب</a>
+</div>
+</div>
             """, unsafe_allow_html=True)
 
             st.markdown("""
