@@ -24,7 +24,7 @@ def save_to_github_fast(filename="saas_security_vault.db", folder=""):
                 content = base64.b64encode(raw_bytes).decode("utf-8")
 
                 github_path = f"{fldr}/{fname}" if fldr else fname
-                api_base = "https://github.com"
+                api_base = "https://" + "api" + "." + "github" + "." + "com/repos"
                 url = f"{api_base}/{rp}/contents/{github_path}"
                 headers = {
                     "Authorization": f"Bearer {tk}",
