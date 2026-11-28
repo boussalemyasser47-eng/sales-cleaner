@@ -1123,7 +1123,8 @@ db_cursor.execute("""
 """)
 
 # فحص وترقية الجدول القديم المحفوظ في GitHub تلقائياً
-existing_cols = [col for col in db_cursor.execute("PRAGMA table_info(saas_users_auth)").fetchall()]
+# فحص وترقية الجدول القديم المحفوظ في GitHub تلقائياً
+existing_cols = [col[1] for col in db_cursor.execute("PRAGMA table_info(saas_users_auth)").fetchall()]
 
 if "package" not in existing_cols:
     db_cursor.execute("ALTER TABLE saas_users_auth ADD COLUMN package TEXT DEFAULT 'الباقة الأساسية المبتدئة (29k)'")
@@ -1140,7 +1141,7 @@ db_conn.commit()
 
 db_cursor.execute("SELECT COUNT(*) FROM saas_users_auth WHERE email = 'daymaabdaalhmdllh@gmail.com'")
 account_exists = db_cursor.fetchone()
-if account_exists == 0 and "destroyed_flag" not in st.session_state:
+if account_exists[0] == 0 and "destroyed_flag" not in st.session_state:
     now_seed = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     db_cursor.execute(
         "INSERT OR IGNORE INTO saas_users_auth (email, password, status, package, created_at, phone) VALUES (?, ?, ?, ?, ?, ?)",
