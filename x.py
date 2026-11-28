@@ -1837,6 +1837,60 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     font-size: 13.5px; font-weight: 800; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
                 }
                 .top-hero-block { margin-top: 85px !important; }
+/* 📱 تحسين وتجاوب التصميم تلقائياً مع شاشات الهواتف */
+@media (max-width: 768px) {
+    .fixed-top-navbar {
+        padding: 0 12px !important;
+        height: 58px !important;
+    }
+    .f-nav-links {
+        display: none !important; /* إخفاء الروابط الفرعية في الهاتف لمنع التزاحم */
+    }
+    .btn-nav-sec, .btn-nav-pri {
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+    }
+    .top-hero-block {
+        margin-top: 68px !important;
+        padding: 5px 10px !important;
+    }
+    .top-hero-headline {
+        font-size: 24px !important;
+        line-height: 1.4 !important;
+        margin-bottom: 18px !important;
+    }
+    .top-checks-2col {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+    .top-check-row {
+        font-size: 14px !important;
+    }
+    .sec-heading {
+        font-size: 23px !important;
+    }
+    .hero-gradient-banner {
+        padding: 28px 16px !important;
+        margin: 15px auto 35px auto !important;
+    }
+    .hero-gradient-banner h2 {
+        font-size: 23px !important;
+    }
+    .grid-4-cards, .pricing-grid-3 {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+    .floating-wa-btn, .scroll-top-btn {
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 20px !important;
+        left: 14px !important;
+    }
+    .floating-wa-btn {
+        bottom: 76px !important;
+    }
+}
+
                 </style>
 
                 <div id="top-nav-sec" class="fixed-top-navbar">
