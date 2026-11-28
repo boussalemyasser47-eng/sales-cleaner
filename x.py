@@ -977,7 +977,6 @@ st.markdown("""
     }
     
     /* إلغاء القائمة الجانبية المكررة لمنع تداخل شاشات المالك */
-    [data-testid="stSidebarCollapseButton"], [data-testid="collapsedControl"] { display: none !important; }
     
     .stWidgetFormLabel, p, span, label, h1, h2, h3, h4 { 
         font-family: 'Cairo', sans-serif !important; color: #ffffff !important;
@@ -3306,6 +3305,24 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
             border-color: #10B981 !important; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
         }
         section[data-testid="stSidebar"] { background-color: #0B0F19 !important; border-left: 1px solid #1E293B !important; }
+/* 📱 إظهار وتجميل زر تصغير وتكبير الشريط الجانبي على الهاتف والحاسوب */
+[data-testid="stSidebarCollapseButton"], [data-testid="collapsedControl"] {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background-color: #10B981 !important;
+    color: #022C22 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.5) !important;
+    z-index: 999999 !important;
+}
+[data-testid="stSidebarCollapseButton"] svg, [data-testid="collapsedControl"] svg {
+    fill: #022C22 !important;
+    color: #022C22 !important;
+    width: 22px !important;
+    height: 22px !important;
+}
+
         [data-testid="stFileUploaderDropzoneInstructions"] span { display: none !important; }
         </style>
     """, unsafe_allow_html=True)
