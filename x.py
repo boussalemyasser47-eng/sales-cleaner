@@ -3596,9 +3596,88 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
         available_tools.append("🚀 مولّد الحملات والتخطيط التسويقي (AI)")
         
     available_tools.append("⚙️ إعدادات الحساب والأمان")
+    # ========================================================
+    # 🌐⚙️ تخصيص اللغة، المظهر، وتثبيت التطبيق على الشاشة الرئيسية
+    # ========================================================
+    with st.sidebar.expander("🎨 اللغة، المظهر، وتثبيت التطبيق", expanded=False):
+        # 1. اختيار لغة الواجهة
+        ui_lang = st.selectbox(
+            "🌐 لغة الواجهة / Langue:",
+            ["🇩🇿 العربية", "🇫🇷 Français"],
+            key="merchant_ui_lang_pref"
+        )
+        is_fr_ui = ("Français" in ui_lang)
+
+        # 2. تغيير شكل ومظهر الموقع حسب اختيار التاجر
+        ui_theme = st.selectbox(
+            "🎭 شكل الموقع / Thème:" if is_fr_ui else "🎭 شكل الموقع:",
+            ["🌙 الداكن الاحترافي (Dark)", "☀️ النهاري الفاتح (Light)", "⚡ السيبراني المشع (Neon)"],
+            key="merchant_ui_theme_pref"
+        )
+
+        # 3. زر تثبيت المنصة كتطبيق على الهاتف أو الحاسوب
+        if st.button("📲 تثبيت كتطبيق / Installer l'App", key="install_pwa_guide_btn"):
+            st.session_state["show_install_app_modal"] = not st.session_state.get("show_install_app_modal", False)
+
+    # تطبيق الثيم المختار فوراً على كامل الصفحة
+    if "Light" in st.session_state.get("merchant_ui_theme_pref", ""):
+        st.markdown("""
+            <style>
+            .stApp { background: #F1F5F9 !important; color: #0F172A !important; }
+            p, span, label, h1, h2, h3, h4 { color: #0F172A !important; }
+            div[data-testid="stMarkdownContainer"] > div,
+            div[data-testid="stHorizontalBlock"] > div[data-testid="column"],
+            div[data-testid="stMetricBlock"], div[data-testid="metric-container"],
+            div[data-testid="stExpander"] {
+                background: #FFFFFF !important;
+                border: 1px solid #CBD5E1 !important;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.06) !important;
+            }
+            section[data-testid="stSidebar"] { background-color: #E2E8F0 !important; }
+            div[data-testid="stTextInput"] input, div[data-testid="stNumberInput"] input, div[data-testid="stTextArea"] textarea {
+                background-color: #FFFFFF !important; color: #0F172A !important; border: 1px solid #94A3B8 !important;
+            }
+            </style>
+        """, unsafe_allow_html=True)
+    elif "Neon" in st.session_state.get("merchant_ui_theme_pref", ""):
+        st.markdown("""
+            <style>
+            .stApp { background: radial-gradient(circle at 50% 30%, #150529 0%, #030308 100%) !important; }
+            div[data-testid="stMarkdownContainer"] > div,
+            div[data-testid="stMetricBlock"], div[data-testid="metric-container"] {
+                border: 1.5px solid #00fff0 !important;
+                box-shadow: 0 0 18px rgba(0, 255, 240, 0.25) !important;
+            }
+            </style>
+        """, unsafe_allow_html=True)
+
+    # عرض بطاقة تثبيت التطبيق الفورية عند الضغط على الزر
+    if st.session_state.get("show_install_app_modal", False):
+        st.info(
+            "📲 **لتثبيت منصة Tijaratna DataDZ كتطبيق على جهازك (بدون متجر):**\n\n"
+            "• **على الهاتف (Android / Chrome):** اضغط على النقاط الثلاث (**⋮**) في أعلى المتصفح ثم اختر **«إضافة إلى الشاشة الرئيسية» (Add to Home screen)**.\n"
+            "• **على الآيفون (iPhone / Safari):** اضغط على زر المشاركة (**⬆️**) في الأسفل ثم اختر **«إضافة إلى الصفحة الرئيسية»**.\n"
+            "• **على الحاسوب (Chrome / Edge):** اضغط على أيقونة التثبيت (**💻⬇️**) في شريط العنوان بالأعلى وسيفتح كبرنامج مستقل!"
+        )
+
     st.sidebar.markdown(f"<p style='color: #00fff0; font-weight: bold; text-align:center;'>👤 التاجر النشط:<br>{current_merchant}<br><span style='color:#ffaa00;'>باقة: {user_package}</span></p>", unsafe_allow_html=True)
     st.sidebar.markdown("<h2 style='color: #00ffcc; text-align: center; font-size: 24px;'>🛠️ التحكم</h2>", unsafe_allow_html=True)
-    choice = st.sidebar.radio("اختر الأداة التي تريد استخدامها:", available_tools, key="merchant_navigation_radio")
+    tool_labels_fr = {
+        "✨ صانع الفواتير الاحترافي (PDF)": "✨ Factures & Étiquettes (PDF)",
+        "📜 سجل الفواتير والطلبيات": "📜 Historique des Commandes",
+        "📊 التقارير المالية والرسوم البيانية": "📊 Rapports Financiers",
+        "📦 إدارة وتنبيهات المخزون السلعي": "📦 Gestion du Stock",
+        "🚀 ممر العبور السحابي للشحن": "🚀 Passerelle Livraison",
+        "🧼 مطهر ملفات المبيعات وإحصائيات الولايات": "🧼 Nettoyage Excel & Wilayas",
+        "🚀 مولّد الحملات والتخطيط التسويقي (AI)": "🚀 Générateur Pubs AI",
+        "⚙️ إعدادات الحساب والأمان": "⚙️ Paramètres & Sécurité"
+    }
+    choice = st.sidebar.radio(
+        "Choisissez un outil :" if st.session_state.get("merchant_ui_lang_pref") == "🇫🇷 Français" else "اختر الأداة التي تريد استخدامها:",
+        available_tools,
+        format_func=lambda x: tool_labels_fr.get(x, x) if st.session_state.get("merchant_ui_lang_pref") == "🇫🇷 Français" else x,
+        key="merchant_navigation_radio"
+    )
 # ========================================================
 # القسم (4 - أ): ممر العبور السحابي وتمرير البيانات لشركة التوصيل
 # ========================================================
