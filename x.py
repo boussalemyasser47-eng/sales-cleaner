@@ -1999,7 +1999,11 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.rerun()
             _, col_apk_home, _ = st.columns([1.4, 1.4, 1.4])
             with col_apk_home:
-                st.link_button("📲 تحميل تطبيق الهاتف (Android APK)", "https://drive.google.com/uc?export=download&id=1m05wiSxxTc9oa4Gix5pXsCkmMmNjxEtF", use_container_width=True)
+                st.link_button(
+                    "📲 تحميل تطبيق الهاتف (Android APK)",
+                    "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
+                    use_container_width=True
+                )
 
             st.markdown("""
 
@@ -3620,11 +3624,13 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
 
         # 3. زر تثبيت المنصة كتطبيق على الهاتف أو الحاسوب
      # 3. زر التحميل المباشر لتطبيق الأندرويد (APK)
+        # 3. زر التحميل المباشر لتطبيق الأندرويد (APK)
         st.link_button(
             "📲 تحميل تطبيق الهاتف (Android APK)",
-            "https://drive.google.com/uc?export=download&id=1m05wiSxxTc9oa4Gix5pXsCkmMmNjxEtF",
+            "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
             use_container_width=True
         )
+
 
 
     # تطبيق الثيم المختار فوراً على كامل الصفحة
