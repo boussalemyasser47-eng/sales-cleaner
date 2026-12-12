@@ -2032,46 +2032,19 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.rerun()
             _, col_apk_home, col_pc_home, _ = st.columns([0.8, 1.4, 1.4, 0.8], gap="medium")
             with col_apk_home:
+                apk_direct_url = "https://" + "github" + "." + "com" + "/boussalemyasser47-eng/sales-cleaner/raw/main/Tijaratna_DataDZ.apk"
                 st.link_button(
                     "📲 تحميل تطبيق الهاتف (Android APK)",
-                    "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/Tijaratna_DataDZ.apk",
-
+                    apk_direct_url,
                     use_container_width=True
                 )
             with col_pc_home:
-                if st.button("💻 تثبيت برنامج الحاسوب (Windows)", key="start_pc_install_quest_btn", use_container_width=True):
-                    st.session_state["pc_install_step"] = 1
-                    st.rerun()
-
-            # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
-            # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة (مثل الألعاب)
-            # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة بدون تحريك باقي الصفحة
-            pc_step = st.session_state.get("pc_install_step", 0)
-            if pc_step > 0:
-                if pc_step == 1:
-                    # 1. أعلى اليسار تحت أيقونة التثبيت والقائمة (⋮) مباشرة
-                    pos_css = "top: 76px; left: 20px; width: 340px;"
-                    border_col = "#10B981"
-                    step_badge = "⬆️ الخطوة 1 من 3 • أعلى المتصفح"
-                    step_title = "📍 اضغط على أيقونة التثبيت أو القائمة بالأعلى"
-                    step_desc = "انظر فوق هذا المستطيل مباشرة في شريط المتصفح بالأعلى: اضغط على <b>النقاط الثلاث (⋮)</b> أو أيقونة <b>الشاشة والسهم (💻⬇️)</b>."
-                    btn_txt = "✅ ضغطت عليها — انتقل للمكان التالي ⬅️"
-                elif pc_step == 2:
-                    # 2. مكان نزول القائمة المنسدلة للمتصفح
-                    pos_css = "top: 165px; left: 70px; width: 350px;"
-                    border_col = "#38BDF8"
-                    step_badge = "↙️ الخطوة 2 من 3 • داخل القائمة المنسدلة"
-                    step_title = "📍 اختر «تثبيت Tijaratna DataDZ»"
-                    step_desc = "من القائمة التي فتحت معك في هذا المكان، اختر <b>«تثبيت Tijaratna DataDZ»</b> أو <b>Install page as app</b>."
-                    btn_txt = "✅ اخترتها — انتقل للخطوة الأخيرة ⬅️"
-                else:
-                    # 3. وسط الشاشة تماماً مكان نافذة تأكيد التثبيت
-                    pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 370px;"
-                    border_col = "#F59E0B"
-                    step_badge = "🎯 الخطوة 3 من 3 • وسط الشاشة"
-                    step_title = "🏆 اضغط على زر «تثبيت» (Install)"
-                    step_desc = "ستظهر لك الآن نافذة التأكيد هنا في وسط الشاشة؛ اضغط على <b>«تثبيت» (Install)</b> وسيظهر البرنامج على سطح مكتبك فوراً!"
-                    btn_txt = "🎉 أتممت التثبيت بنجاح! (إنهاء)"
+                exe_direct_url = "https://" + "github" + "." + "com" + "/boussalemyasser47-eng/sales-cleaner/raw/main/Tijaratna_DataDZ.exe"
+                st.link_button(
+                    "💻 تحميل برنامج الحاسوب (Windows EXE)",
+                    exe_direct_url,
+                    use_container_width=True
+                )
 
                 st.markdown(f"""
                     <style>
