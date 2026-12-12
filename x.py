@@ -2004,6 +2004,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
                     use_container_width=True
                 )
+                st.caption("💻 لمستخدمي الحاسوب: اضغط على أيقونة التثبيت (⬇️) في شريط المتصفح بالأعلى لتثبيته كبرنامج.")
 
             st.markdown("""
 
