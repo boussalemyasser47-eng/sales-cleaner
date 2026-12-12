@@ -3721,6 +3721,21 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
                             st.session_state[dismiss_key] = True
                             st.rerun()
 
+    # 💎 بطاقة كشف التوفير الذكي لتشجيع التاجر على الترقية للاشتراك السنوي
+    if is_trial_account:
+        try:
+            inv_cnt_row = pd.read_sql("SELECT COUNT(*) as cnt FROM v4_customer_invoices", conne)
+            inv_done_cnt = int(inv_cnt_row['cnt'].iloc[0]) if not inv_cnt_row.empty else 0
+        except Exception:
+            inv_done_cnt = 0
+
+        if inv_done_cnt > 0:
+            saved_da_est = inv_done_cnt * 650
+            st.markdown(f"""
+                <div style="background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.08)); border: 1px solid #10B981; border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; direction: rtl; text-align: right; font-size: 13.5px; color: #F8FAFC;">
+                    💡 <b>ملخص أرباحك وتوفيرك حتى الآن:</b> أصدرت <b style="color:#34D399;">{inv_done_cnt} فاتورة</b> ووفّرت ما يقارب <b style="color:#FBBF24;">{saved_da_est:,} DA</b> من الوقت وتكاليف المرتجعات — حافظ على بيانات متجرك فعّالة بـ <b>79 دج/يوم</b> فقط!
+                </div>
+            """, unsafe_allow_html=True)
 
 
     if is_trial_account:
@@ -4547,6 +4562,51 @@ if "choice" in locals() or "choice" in globals():
                         zip_inv_buf.seek(0)
                         st.session_state["bulk_invoices_zip"] = zip_inv_buf.getvalue()
                         st.session_state["bulk_generated_cnt"] = generated_count
+                        # 🖨️ توليد ملف PDF واحد يجمع كل 4 ملصقات شحن في ورقة A4 واحدة مع خطوط قص
+                        if generated_count > 0:
+                            a4_labels_buf = io.BytesIO()
+                            doc_a4_lbl = SimpleDocTemplate(a4_labels_buf, pagesize=A4, rightMargin=18, leftMargin=18, topMargin=18, bottomMargin=18)
+                            a4_elems = []
+                            lbl_st = ParagraphStyle('A4Lbl', fontName=FONT_NAME, fontSize=9.5, leading=14, alignment=2)
+                            grid_rows, curr_pair = [], []
+
+                            for _, r_l in df_bulk.iterrows():
+                                c_n = fix_arabic(str(r_l.get("customer_name", "")))
+                                c_p = str(r_l.get("customer_phone", ""))
+                                c_a = fix_arabic(str(r_l.get("customer_address", "الجزائر")))
+                                p_n = fix_arabic(str(r_l.get("product_name", "")))
+                                tot_l = (float(r_l.get("price", 1000)) * int(r_l.get("quantity", 1))) + float(r_l.get("shipping_cost", 600))
+                                cell_txt = (
+                                    f"<b>{fix_arabic(shop_name)}</b><br/>"
+                                    f"{fix_arabic('الزبون')}: {c_n}<br/>"
+                                    f"{fix_arabic('الهاتف')}: {c_p}<br/>"
+                                    f"{fix_arabic('العنوان')}: {c_a}<br/>"
+                                    f"{fix_arabic('المنتج')}: {p_n}<br/>"
+                                    f"<b>{fix_arabic('المبلغ')}: {tot_l:,.0f} DA</b>"
+                                )
+                                curr_pair.append(Paragraph(cell_txt, lbl_st))
+                                if len(curr_pair) == 2:
+                                    grid_rows.append(curr_pair)
+                                    curr_pair = []
+                            if curr_pair:
+                                curr_pair.append("")
+                                grid_rows.append(curr_pair)
+
+                            if grid_rows:
+                                t_a4 = Table(grid_rows, colWidths=[265, 265], rowHeights=[185] * len(grid_rows))
+                                t_a4.setStyle(TableStyle([
+                                    ('GRID', (0, 0), (-1, -1), 1.2, colors.HexColor('#333333')),
+                                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                                    ('TOPPADDING', (0, 0), (-1, -1), 10),
+                                    ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+                                    ('LEFTPADDING', (0, 0), (-1, -1), 12),
+                                    ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+                                    ('BACKGROUND', (0, 0), (-1, -1), colors.white),
+                                ]))
+                                a4_elems.append(t_a4)
+                                doc_a4_lbl.build(a4_elems)
+                                a4_labels_buf.seek(0)
+                                st.session_state["bulk_a4_4up_pdf"] = a4_labels_buf.getvalue()
 
                         if skipped_stock:
                             st.warning("⚠️ تم تجاوز الطلبيات التالية لعدم توفر المخزون الكافي:\n- " + "\n- ".join(skipped_stock))
@@ -4564,6 +4624,14 @@ if "choice" in locals() or "choice" in globals():
                     file_name=f"Tijaratna_Bulk_Invoices_{datetime.now().strftime('%Y%m%d')}.zip",
                     mime="application/zip",
                     key="dl_bulk_zip_final_btn"
+                )
+            if "bulk_a4_4up_pdf" in st.session_state:
+                st.download_button(
+                    label="🖨️ تحميل كل الملصقات مجمّعة (4 ملصقات في ورقة A4 واحدة - PDF)",
+                    data=st.session_state["bulk_a4_4up_pdf"],
+                    file_name=f"Tijaratna_4in1_Labels_{datetime.now().strftime('%Y%m%d')}.pdf",
+                    mime="application/pdf",
+                    key="dl_bulk_a4_4up_btn"
                 )
 
         # === إضافة صندوق المعاينة الحية للفاتورة النيونية المتفاعلة مع القالب ===
@@ -4720,7 +4788,21 @@ if "choice" in locals() or "choice" in globals():
                 )
                 
                 sel_row = invoices_df[invoices_df['invoice_id'] == selected_inv_id].to_dict(orient="records").pop(0)
-                
+                # 📲 أزرار التأكيد الفوري مع الزبون لتقليل المرتجعات (WhatsApp + اتصال)
+                raw_cust_ph = str(sel_row.get('customer_phone', '')).strip()
+                wa_cust_ph = ("213" + raw_cust_ph[1:]) if raw_cust_ph.startswith("0") else raw_cust_ph.replace("+", "")
+                conf_msg = urllib.parse.quote(
+                    f"سلام عليكم {sel_row['customer_name']} 👋، معك متجر {sel_row['shop_name']}.\n"
+                    f"نؤكد معك طلبيتك لمنتج: ({sel_row['product_name']}) بقيمة إجمالية: {sel_row['final_total']:,.0f} DA شاملة التوصيل إلى ({sel_row.get('customer_address', 'الجزائر')}).\n"
+                    f"هل نرسل لك الطرد اليوم؟ 🚚"
+                )
+                wa_base_link = "https://" + "wa" + "." + "me" + "/"
+                c_comm1, c_comm2 = st.columns(2)
+                with c_comm1:
+                    st.link_button("💬 رسالة تأكيد الطلبية (WhatsApp)", f"{wa_base_link}{wa_cust_ph}?text={conf_msg}", use_container_width=True)
+                with c_comm2:
+                    st.link_button(f"📞 اتصال مباشر بالزبون ({raw_cust_ph})", f"tel:{raw_cust_ph}", use_container_width=True)
+              
                 col_act1, col_act2, col_act3 = st.columns(3)
                 with col_act1:
                     if st.button("✅ تأكيد الاستلام (Livré)", key="mark_delivered_btn"):
