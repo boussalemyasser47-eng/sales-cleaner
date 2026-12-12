@@ -1997,7 +1997,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.session_state["login_failed_show_fp"] = False
                     st.session_state["landing_step"] = "login"
                     st.rerun()
-            _, col_apk_home, col_pc_home, _ = st.columns([0.8, 1.4, 1.4, 0.8], gap="medium")
+            _, col_apk_home, _ = st.columns([1.4, 1.4, 1.4])
             with col_apk_home:
                 st.link_button(
                     "📲 تحميل تطبيق الهاتف (Android APK)",
@@ -2010,119 +2010,67 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.rerun()
 
             # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
-            # 🎮 نظام المهام التفاعلي الذكي: استشعار مباشر بدون قيود Iframe
-            if "pc_step" in st.query_params:
-                try:
-                    qp_step = int(st.query_params.get("pc_step", 0))
-                    st.query_params.clear()
-                    if qp_step in (1, 2, 3):
-                        st.session_state["pc_install_step"] = qp_step
-                        st.rerun()
-                    elif qp_step == 99:
-                        st.session_state["pc_install_step"] = 0
-                        st.balloons()
-                        st.rerun()
-                except Exception:
-                    st.query_params.clear()
-
             pc_step = st.session_state.get("pc_install_step", 0)
             if pc_step > 0:
-                if pc_step == 1:
-                    pos_css = "top: 76px; left: 20px; width: 340px;"
-                    border_col = "#10B981"
-                    step_badge = "⬆️ الخطوة 1 من 3 • استشعار تلقائي"
-                    step_title = "📍 اضغط على النقاط الثلاث (⋮) بالأعلى"
-                    step_desc = "حرّك المؤشر إلى <b>أعلى زاوية المتصفح (⋮) أو (💻⬇️)</b> واضغط عليها؛ سينتقل المستطيل تلقائياً للمرحلة 2!"
-                elif pc_step == 2:
-                    pos_css = "top: 165px; left: 70px; width: 350px;"
-                    border_col = "#38BDF8"
-                    step_badge = "↙️ الخطوة 2 من 3 • استشعار القائمة"
-                    step_title = "📍 اختر «تثبيت Tijaratna DataDZ»"
-                    step_desc = "من القائمة التي ظهرت لك، اختر <b>«تثبيت Tijaratna DataDZ»</b> أو <b>Install page as app</b>؛ سينتقل تلقائياً فور اختيارها!"
-                else:
-                    pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 370px;"
-                    border_col = "#F59E0B"
-                    step_badge = "🎯 الخطوة 3 من 3 • في انتظار التأكيد"
-                    step_title = "🏆 اضغط على «تثبيت» (Install) في النافذة"
-                    step_desc = "اضغط على زر <b>«تثبيت»</b> في نافذة المتصفح؛ ستنتهي المهمة تلقائياً بمجرد اكتمال التثبيت!"
-
-                st.markdown(f"""
-                    <style>
-                    div[class*="st-key-pc_quest_floating_box"] {{
-                        position: fixed !important;
-                        {pos_css}
-                        z-index: 9999999 !important;
-                        background: rgba(11, 17, 32, 0.98) !important;
-                        border: 2px solid {border_col} !important;
-                        border-radius: 16px !important;
-                        padding: 16px 18px !important;
-                        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 22px {border_col}66 !important;
-                        backdrop-filter: blur(14px) !important;
-                        direction: rtl !important;
-                        text-align: right !important;
-                    }}
-                    div[class*="st-key-close_pc_quest_x_btn"] button {{
-                        background: rgba(239, 68, 68, 0.18) !important;
-                        border: 1px solid #EF4444 !important;
-                        color: #F87171 !important;
-                        min-height: 28px !important;
-                        padding: 0 !important;
-                        font-size: 13px !important;
-                        border-radius: 8px !important;
-                        box-shadow: none !important;
-                    }}
-                    div[class*="st-key-close_pc_quest_x_btn"] button:hover {{
-                        background: #EF4444 !important;
-                        color: #FFFFFF !important;
-                    }}
-                    </style>
-                """, unsafe_allow_html=True)
-
-                with st.container(key="pc_quest_floating_box"):
-                    q_top_l, q_top_r = st.columns([4.5, 0.9])
-                    with q_top_l:
-                        st.markdown(f"<span style='color:{border_col}; font-size:12px; font-weight:800;'>{step_badge}</span>", unsafe_allow_html=True)
-                    with q_top_r:
+                _, col_quest_box, _ = st.columns([0.7, 2.2, 0.7])
+                with col_quest_box:
+                    # صف العنوان مع زر الإغلاق X في الزاوية
+                    q_hdr_col, q_close_col = st.columns([5, 0.7])
+                    with q_hdr_col:
+                        st.markdown(f"<div style='color:#10B981; font-weight:900; font-size:15px; direction:rtl; text-align:right; padding-top:6px;'>🎮 مهمة تثبيت برنامج الحاسوب (الخطوة {pc_step} من 3)</div>", unsafe_allow_html=True)
+                    with q_close_col:
                         if st.button("✕", key="close_pc_quest_x_btn"):
                             st.session_state["pc_install_step"] = 0
                             st.rerun()
 
+                    # شريط التقدم البصري للمهمة
+                    progress_pct = int((pc_step / 3) * 100)
                     st.markdown(f"""
-                        <div style="color:#F8FAFC; font-weight:900; font-size:15.5px; margin:4px 0 6px 0;">{step_title}</div>
-                        <p style="color:#CBD5E1; font-size:13px; line-height:1.65; margin:0 0 8px 0;">{step_desc}</p>
-                        <div style="color:{border_col}; font-size:11.5px; font-weight:700;">⏳ بانتظار تنفيذك للخطوة للانتقال تلقائياً...</div>
+                        <div style="width:100%; background:#1E293B; height:7px; border-radius:999px; margin:6px 0 14px 0; overflow:hidden;">
+                            <div style="width:{progress_pct}%; background:linear-gradient(90deg, #10B981, #34D399); height:100%; transition:width 0.3s ease;"></div>
+                        </div>
                     """, unsafe_allow_html=True)
 
-                    # مستشعر مدمج في نفس الصفحة بدون قيود أمنية
-                    st.markdown(f"""
-                        <img src="x" onerror='
-                            (function() {{
-                                if (window._pcQuestStepActive === {pc_step}) return;
-                                window._pcQuestStepActive = {pc_step};
-                                function jumpStep(n) {{
-                                    if (window._pcQuestJumped) return;
-                                    window._pcQuestJumped = true;
-                                    var u = new URL(window.location.href);
-                                    u.searchParams.set("pc_step", n);
-                                    window.location.href = u.toString();
-                                }}
-                                if ({pc_step} === 1) {{
-                                    window.addEventListener("blur", function() {{ jumpStep(2); }});
-                                    document.addEventListener("mousemove", function(e) {{
-                                        if (e.clientY <= 30 && e.clientX <= 420) jumpStep(2);
-                                    }});
-                                }} else if ({pc_step} === 2) {{
-                                    window.addEventListener("focus", function() {{ setTimeout(function(){{ jumpStep(3); }}, 300); }});
-                                    window.addEventListener("blur", function() {{ setTimeout(function(){{ jumpStep(3); }}, 500); }});
-                                }} else if ({pc_step} === 3) {{
-                                    window.addEventListener("appinstalled", function() {{ jumpStep(99); }});
-                                    window.addEventListener("focus", function() {{ setTimeout(function(){{ jumpStep(99); }}, 1500); }});
-                                }}
-                            }})();
-                        ' style="display:none;" />
-                    """, unsafe_allow_html=True)
+                    if pc_step == 1:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #10B981; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#34D399; font-weight:800; font-size:16px; margin-bottom:6px;">📍 الخطوة 1: افتح قائمة المتصفح</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    انظر إلى <b>أعلى زاوية المتصفح</b> (Chrome أو Edge) واضغط على أيقونة <b>النقاط الثلاث (⋮)</b>، أو ابحث عن أيقونة <b>شاشة وعليها سهم تنزيل (💻⬇️)</b> في شريط العنوان بالأعلى.
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("✅ وجدتها وضغطت عليها — انتقل للخطوة 2 ⬅️", key="pc_quest_next_1"):
+                            st.session_state["pc_install_step"] = 2
+                            st.rerun()
 
+                    elif pc_step == 2:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #38BDF8; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#38BDF8; font-weight:800; font-size:16px; margin-bottom:6px;">📍 الخطوة 2: اختر تثبيت التطبيق</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    من القائمة التي ظهرت لك، اختر <b>«تثبيت Tijaratna DataDZ»</b> (أو <b>Save and share ➔ Install page as app</b>).
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("✅ اخترتها — انتقل للخطوة الأخيرة ⬅️", key="pc_quest_next_2"):
+                            st.session_state["pc_install_step"] = 3
+                            st.rerun()
 
+                    elif pc_step == 3:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #F59E0B; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#FBBF24; font-weight:800; font-size:16px; margin-bottom:6px;">🏆 الخطوة 3 والأخيرة: تأكيد التثبيت</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    ستظهر لك نافذة تأكيد صغيرة في وسط الشاشة؛ اضغط على زر <b>«تثبيت» (Install)</b>.<br>
+                                    🎉 <b>مبروك!</b> ستظهر أيقونة <b>Tijaratna DataDZ</b> الآن على سطح المكتب كبرنامج ويندوز مستقل!
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("🎉 أتممت المهمة بنجاح! (إغلاق الدليل)", key="pc_quest_finish_3"):
+                            st.session_state["pc_install_step"] = 0
+                            st.balloons()
+                            st.rerun()
             st.markdown("""
 
                 <div style="text-align:center; direction:rtl; margin-top:35px;">
