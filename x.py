@@ -2644,13 +2644,13 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     target_mail = st.session_state.get('temp_reg_email', '')
                     st.info(f"تم إرسال رمز مكون من 6 أرقام إلى: **{target_mail}**")
 
-                entered_otp = st.text_input(
-                    "رمز التحقق (6 أرقام)",
-                    value=st.session_state.get("prefill_otp_code", ""),
-                    max_chars=6,
-                    placeholder="000000",
-                    key="smart_otp_paste_input"
-                )
+                    entered_otp = st.text_input(
+                        "رمز التحقق (6 أرقام)",
+                        value=st.session_state.get("prefill_otp_code", ""),
+                        max_chars=6,
+                        placeholder="000000",
+                        key="smart_otp_paste_input"
+                    )
 
 
 
