@@ -2550,6 +2550,79 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
 
         elif st.session_state["landing_step"] == "register":
+            # 🎮 دليل المهام التفاعلي للتسجيل (يظهر فقط بعد الضغط على زر إنشاء حساب + زر إغلاق X)
+            if "hide_reg_quest" not in st.session_state:
+                st.session_state["hide_reg_quest"] = False
+
+            if not st.session_state["hide_reg_quest"]:
+                # تحديد المرحلة تلقائياً حسب تقدم التاجر في التسجيل
+                if st.session_state.get("otp_pending_verification", False):
+                    reg_q_step = 3
+                    q_col = "#F59E0B"
+                    q_badge = "🏆 الخطوة 3 من 3 • تفعيل الحساب"
+                    q_title = "📩 أدخل رمز التحقق من Gmail"
+                    q_desc = "افتح تطبيق <b>Gmail</b> الآن، انسخ الرمز المكون من <b>6 أرقام</b> وضعه في الخانة، ثم اضغط <b>«تأكيد والدخول إلى متجرك»</b>!"
+                elif (
+                    len(str(st.session_state.get("merchant_em", "")).strip()) > 5
+                    and len(str(st.session_state.get("merchant_pw", "")).strip()) >= 6
+                    and len(str(st.session_state.get("merchant_phone", "")).replace("+", "").strip()) >= 9
+                ):
+                    reg_q_step = 2
+                    q_col = "#38BDF8"
+                    q_badge = "⚡ الخطوة 2 من 3 • جاهز للإرسال"
+                    q_title = "👇 اختر الباقة واضغط «إنشاء حساب»"
+                    q_desc = "بياناتك صحيحة! اختر إحدى الباقات الثلاث مجاناً لمدة 3 أيام، ثم اضغط على الزر الأخضر <b>«إنشاء حساب»</b> بالأسفل."
+                else:
+                    reg_q_step = 1
+                    q_col = "#10B981"
+                    q_badge = "👋 الخطوة 1 من 3 • بيانات المتجر"
+                    q_title = "✍️ املأ بياناتك الثلاثة"
+                    q_desc = "اكتب بريدك <b>Gmail</b>، كلمة مرور (6 أحرف على الأقل)، ورقم هاتفك؛ وسينتقل الدليل تلقائياً للخطوة التالية!"
+
+                st.markdown(f"""
+                    <style>
+                    div[class*="st-key-reg_quest_floating_card"] {{
+                        position: fixed !important;
+                        bottom: 22px !important;
+                        left: 22px !important;
+                        width: 330px !important;
+                        z-index: 9999999 !important;
+                        background: rgba(11, 17, 32, 0.97) !important;
+                        border: 2px solid {q_col} !important;
+                        border-radius: 16px !important;
+                        padding: 14px 16px !important;
+                        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85), 0 0 18px {q_col}55 !important;
+                        backdrop-filter: blur(12px) !important;
+                        direction: rtl !important;
+                        text-align: right !important;
+                    }}
+                    div[class*="st-key-close_reg_quest_x"] button {{
+                        background: rgba(239, 68, 68, 0.18) !important;
+                        border: 1px solid #EF4444 !important;
+                        color: #F87171 !important;
+                        min-height: 26px !important;
+                        padding: 0 !important;
+                        font-size: 12px !important;
+                        border-radius: 8px !important;
+                        box-shadow: none !important;
+                    }}
+                    </style>
+                """, unsafe_allow_html=True)
+
+                with st.container(key="reg_quest_floating_card"):
+                    rq_l, rq_r = st.columns([4.5, 0.9])
+                    with rq_l:
+                        st.markdown(f"<span style='color:{q_col}; font-size:11.5px; font-weight:800;'>{q_badge}</span>", unsafe_allow_html=True)
+                    with rq_r:
+                        if st.button("✕", key="close_reg_quest_x"):
+                            st.session_state["hide_reg_quest"] = True
+                            st.rerun()
+
+                    st.markdown(f"""
+                        <div style="color:#F8FAFC; font-weight:900; font-size:14.5px; margin:3px 0 5px 0;">{q_title}</div>
+                        <p style="color:#CBD5E1; font-size:12.5px; line-height:1.6; margin:0;">{q_desc}</p>
+                    """, unsafe_allow_html=True)
+
             _, col_reg_box, _ = st.columns([0.25, 3.0, 0.25])
             with col_reg_box:
                 st.markdown("""
