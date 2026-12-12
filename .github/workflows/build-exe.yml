@@ -1,0 +1,27 @@
+name: Build Tijaratna Windows EXE
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyInstaller & PyWebView
+        run: |
+          pip install pyinstaller pywebview
+      - name: Create Launcher Script & Build EXE
+        run: |
+          python -c '
+          url = "https://" + "tijaratna-data-dz" + "." + "streamlit" + "." + "app/"
+          code = f"import webview\nwebview.create_window(\"Tijaratna DataDZ\", \"{url}\", width=1280, height=820)\nwebview.start()\n"
+          open("desktop_launcher.py", "w", encoding="utf-8").write(code)
+          '
+          pyinstaller --onefile --windowed --name "Tijaratna_DataDZ" desktop_launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tijaratna_DataDZ_Windows_EXE
+          path: dist/Tijaratna_DataDZ.exe
