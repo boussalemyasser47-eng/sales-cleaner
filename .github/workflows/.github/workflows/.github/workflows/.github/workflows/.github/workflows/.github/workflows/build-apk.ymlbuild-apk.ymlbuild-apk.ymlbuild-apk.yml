@@ -16,10 +16,16 @@ jobs:
           java-version: '17'
       - name: Build & Sign APK with Icon
         run: |
+          pip install pillow
           mkdir -p android_app/app/src/main/res/drawable
-          if [ -f app_icon.png ]; then cp app_icon.png android_app/app/src/main/res/drawable/ic_launcher.png; fi
           python3 -c '
-          import os
+          import os, glob
+          from PIL import Image
+          icons = glob.glob("app_icon*")
+          if icons:
+              img = Image.open(icons[0]).convert("RGBA")
+              img = img.resize((512, 512))
+              img.save("android_app/app/src/main/res/drawable/ic_launcher.png", "PNG")
           ns = "http://" + "schemas" + "." + "android" + "." + "com" + "/apk/res/android"
           icon_attr = "android:icon=\"@drawable/ic_launcher\"" if os.path.exists("android_app/app/src/main/res/drawable/ic_launcher.png") else ""
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
