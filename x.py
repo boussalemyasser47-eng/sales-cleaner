@@ -2644,8 +2644,10 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     """, unsafe_allow_html=True)
 
                     if reg_q_step == 3:
-                        gmail_direct_url = "https://" + "mail" + "." + "google" + "." + "com" + "/mail/u/0/#search/in%3Aanywhere+Tijaratna"
-                        st.link_button("📬 افتح رسالة الرمز في Gmail مباشرة", gmail_direct_url, use_container_width=True)
+                        current_otp_val = st.session_state.get("temp_reg_otp", "")
+                        gmail_direct_url = "https://" + "mail" + "." + "google" + "." + "com" + f"/mail/u/0/#search/in%3Aanywhere+{current_otp_val}"
+                        st.link_button("📬 افتح رسالة الرمز الجديد في Gmail", gmail_direct_url, use_container_width=True)
+
 
             _, col_reg_box, _ = st.columns([0.25, 3.0, 0.25])
             with col_reg_box:
