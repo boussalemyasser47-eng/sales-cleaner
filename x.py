@@ -3439,7 +3439,7 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
                     }
                 });
             }
-            setInterval(syncDraft, 1500);
+            setInterval(syncDraft, 4000);
         })();
         </script>
     """, height=0)
@@ -3777,28 +3777,31 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
     conne = st.session_state.get("merchant_db_conn")
     cursor = conne.cursor()
     
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS v4_customer_invoices (
-            invoice_id INTEGER PRIMARY KEY AUTOINCREMENT, shop_name TEXT, customer_name TEXT, 
-            customer_phone TEXT, product_name TEXT, final_total REAL, month_created TEXT, date_created TEXT
-        )
-    ''')
-    # إضافة عمود العنوان وحالة الطلبية تلقائياً دون مسح الفواتير القديمة
-    try:
-        cursor.execute("ALTER TABLE v4_customer_invoices ADD COLUMN customer_address TEXT DEFAULT 'الجزائر'")
-    except Exception:
-        pass
-    try:
-        cursor.execute("ALTER TABLE v4_customer_invoices ADD COLUMN order_status TEXT DEFAULT '⏳ قيد التوصيل'")
-    except Exception:
-        pass
+    if f"schema_ready_{merchant_db_name}" not in st.session_state:
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS v4_customer_invoices (
+                invoice_id INTEGER PRIMARY KEY AUTOINCREMENT, shop_name TEXT, customer_name TEXT, 
+                customer_phone TEXT, product_name TEXT, final_total REAL, month_created TEXT, date_created TEXT
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS store_stock (
+                product_id INTEGER PRIMARY KEY AUTOINCREMENT, product_name TEXT UNIQUE, available_qty INTEGER
+            )
+        ''')
+        for col_sql in [
+            "ALTER TABLE v4_customer_invoices ADD COLUMN customer_address TEXT DEFAULT 'الجزائر'",
+            "ALTER TABLE v4_customer_invoices ADD COLUMN order_status TEXT DEFAULT '⏳ قيد التوصيل'",
+            "ALTER TABLE v4_customer_invoices ADD COLUMN qty INTEGER DEFAULT 1",
+            "ALTER TABLE v4_customer_invoices ADD COLUMN shipping_cost REAL DEFAULT 600"
+        ]:
+            try:
+                cursor.execute(col_sql)
+            except Exception:
+                pass
+        conne.commit()
+        st.session_state[f"schema_ready_{merchant_db_name}"] = True
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS store_stock (
-            product_id INTEGER PRIMARY KEY AUTOINCREMENT, product_name TEXT UNIQUE, available_qty INTEGER
-        )
-    ''')
-    conne.commit()
     save_to_github_fast(merchant_db_name, "merchants")
     for col_sql in [
         "ALTER TABLE v4_customer_invoices ADD COLUMN customer_address TEXT DEFAULT 'الجزائر'",
