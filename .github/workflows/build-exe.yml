@@ -1,4 +1,3 @@
-
 name: Build Tijaratna Windows EXE
 on:
   workflow_dispatch:
@@ -17,10 +16,11 @@ jobs:
       - name: Convert Icon & Build EXE
         run: |
           python -c '
-          import os
+          import glob
           from PIL import Image
-          if os.path.exists("app_icon.png"):
-              img = Image.open("app_icon.png")
+          icons = glob.glob("app_icon*")
+          if icons:
+              img = Image.open(icons[0]).convert("RGBA")
               img.save("app_icon.ico", format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (32, 32)])
           url = "https://" + "tijaratna-data-dz" + "." + "streamlit" + "." + "app/"
           code = f"import webview\nwebview.create_window(\"Tijaratna DataDZ\", \"{url}\", width=1280, height=820)\nwebview.start()\n"
