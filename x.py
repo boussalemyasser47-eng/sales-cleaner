@@ -2034,7 +2034,8 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
             with col_apk_home:
                 st.link_button(
                     "📲 تحميل تطبيق الهاتف (Android APK)",
-                    "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
+                    "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/Tijaratna_DataDZ.apk",
+
                     use_container_width=True
                 )
             with col_pc_home:
@@ -3866,7 +3867,8 @@ if "active_merchant_user" in st.session_state and not is_boss_link:
         # 3. زر التحميل المباشر لتطبيق الأندرويد (APK)
         st.link_button(
             "📲 تحميل تطبيق الهاتف (Android APK)",
-            "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
+            "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/Tijaratna_DataDZ.apk",
+
             use_container_width=True
         )
 
