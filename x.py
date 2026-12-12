@@ -2012,39 +2012,44 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
             # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
             # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة (مثل الألعاب)
             # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة بدون تحريك باقي الصفحة
+            # 🎮 نظام المهام التفاعلي الذكي: ينتقل تلقائياً عند استشعار إنجاز الخطوة فقط!
+            if "pc_step" in st.query_params:
+                try:
+                    qp_step = int(st.query_params.get("pc_step", 0))
+                    st.query_params.clear()
+                    if qp_step in (1, 2, 3):
+                        st.session_state["pc_install_step"] = qp_step
+                        st.rerun()
+                    elif qp_step == 99:
+                        st.session_state["pc_install_step"] = 0
+                        st.balloons()
+                        st.rerun()
+                except Exception:
+                    st.query_params.clear()
+
             pc_step = st.session_state.get("pc_install_step", 0)
             if pc_step > 0:
                 if pc_step == 1:
-                    # 1. أعلى اليسار تحت أيقونة التثبيت والقائمة (⋮) مباشرة
                     pos_css = "top: 76px; left: 20px; width: 340px;"
                     border_col = "#10B981"
-                    step_badge = "⬆️ الخطوة 1 من 3 • أعلى المتصفح"
-                    step_title = "📍 اضغط على أيقونة التثبيت أو القائمة بالأعلى"
-                    step_desc = "انظر فوق هذا المستطيل مباشرة في شريط المتصفح بالأعلى: اضغط على <b>النقاط الثلاث (⋮)</b> أو أيقونة <b>الشاشة والسهم (💻⬇️)</b>."
-                    btn_txt = "✅ ضغطت عليها — انتقل للمكان التالي ⬅️"
+                    step_badge = "⬆️ الخطوة 1 من 3 • استشعار تلقائي"
+                    step_title = "📍 وجّه المؤشر واضغط أعلى اليسار"
+                    step_desc = "حرّك الفأرة إلى <b>أعلى زاوية المتصفح (⋮) أو (💻⬇️)</b> فوق هذا المستطيل مباشرة؛ سينتقل تلقائياً للمرحلة التالية فور وصولك هناك!"
                 elif pc_step == 2:
-                    # 2. مكان نزول القائمة المنسدلة للمتصفح
                     pos_css = "top: 165px; left: 70px; width: 350px;"
                     border_col = "#38BDF8"
-                    step_badge = "↙️ الخطوة 2 من 3 • داخل القائمة المنسدلة"
-                    step_title = "📍 اختر «تثبيت Tijaratna DataDZ»"
-                    step_desc = "من القائمة التي فتحت معك في هذا المكان، اختر <b>«تثبيت Tijaratna DataDZ»</b> أو <b>Install page as app</b>."
-                    btn_txt = "✅ اخترتها — انتقل للخطوة الأخيرة ⬅️"
+                    step_badge = "↙️ الخطوة 2 من 3 • استشعار القائمة"
+                    step_title = "📍 افتح القائمة واختر «تثبيت التطبيق»"
+                    step_desc = "اضغط على قائمة المتصفح (⋮) ثم اختر <b>«تثبيت Tijaratna DataDZ»</b>؛ سينتقل تلقائياً فور فتح القائمة!"
                 else:
-                    # 3. وسط الشاشة تماماً مكان نافذة تأكيد التثبيت
                     pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 370px;"
                     border_col = "#F59E0B"
-                    step_badge = "🎯 الخطوة 3 من 3 • وسط الشاشة"
-                    step_title = "🏆 اضغط على زر «تثبيت» (Install)"
-                    step_desc = "ستظهر لك الآن نافذة التأكيد هنا في وسط الشاشة؛ اضغط على <b>«تثبيت» (Install)</b> وسيظهر البرنامج على سطح مكتبك فوراً!"
-                    btn_txt = "🎉 أتممت التثبيت بنجاح! (إنهاء)"
+                    step_badge = "🎯 الخطوة 3 من 3 • في انتظار التأكيد"
+                    step_title = "🏆 اضغط على «تثبيت» (Install) في النافذة"
+                    step_desc = "اضغط على زر <b>«تثبيت»</b> الذي ظهر لك في وسط الشاشة؛ ستُغلق المهمة تلقائياً بمجرد اكتمال التثبيت!"
 
                 st.markdown(f"""
                     <style>
-                    @keyframes questPopIn {{
-                        0% {{ opacity: 0; transform: scale(0.92); }}
-                        100% {{ opacity: 1; transform: scale(1); }}
-                    }}
                     div[class*="st-key-pc_quest_floating_box"] {{
                         position: fixed !important;
                         {pos_css}
@@ -2086,17 +2091,52 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
                     st.markdown(f"""
                         <div style="color:#F8FAFC; font-weight:900; font-size:15.5px; margin:4px 0 6px 0;">{step_title}</div>
-                        <p style="color:#CBD5E1; font-size:13px; line-height:1.65; margin:0 0 12px 0;">{step_desc}</p>
+                        <p style="color:#CBD5E1; font-size:13px; line-height:1.65; margin:0 0 8px 0;">{step_desc}</p>
+                        <div style="color:{border_col}; font-size:11.5px; font-weight:700;">⏳ بانتظار تنفيذك للخطوة للانتقال تلقائياً...</div>
                     """, unsafe_allow_html=True)
 
-                    if st.button(btn_txt, key=f"pc_quest_step_btn_{pc_step}", use_container_width=True):
-                        if pc_step < 3:
-                            st.session_state["pc_install_step"] = pc_step + 1
-                            st.rerun()
-                        else:
-                            st.session_state["pc_install_step"] = 0
-                            st.balloons()
-                            st.rerun()
+                # 📡 مستشعر ذكي يراقب إنجاز كل خطوة وينقل التاجر تلقائياً
+                st.components.v1.html(f"""
+                    <script>
+                    (function() {{
+                        const currentStep = {pc_step};
+                        const parentWin = window.parent;
+                        let triggered = false;
+
+                        function goNextStep(nextS) {{
+                            if (triggered) return;
+                            triggered = true;
+                            const url = new URL(parentWin.location.href);
+                            url.searchParams.set("pc_step", nextS);
+                            parentWin.location.href = url.toString();
+                        }}
+
+                        if (currentStep === 1) {{
+                            // ينتقل تلقائياً فقط إذا صعد التاجر بالمؤشر إلى أعلى الشاشة (نحو شريط المتصفح والزاوية اليسرى)
+                            parentWin.document.addEventListener("mousemove", function(e) {{
+                                if (e.clientY <= 35 && e.clientX <= 380) {{
+                                    goNextStep(2);
+                                }}
+                            }});
+                            parentWin.document.addEventListener("mouseleave", function(e) {{
+                                if (e.clientY <= 10) {{
+                                    goNextStep(2);
+                                }}
+                            }});
+                        }} else if (currentStep === 2) {{
+                            // ينتقل تلقائياً عندما يضغط التاجر على قائمة المتصفح (⋮) وتفقد الصفحة التركيز
+                            parentWin.addEventListener("blur", function() {{
+                                setTimeout(function() {{ goNextStep(3); }}, 400);
+                            }});
+                        }} else if (currentStep === 3) {{
+                            // ينهي المهمة تلقائياً فور تثبيت التطبيق على الحاسوب
+                            parentWin.addEventListener("appinstalled", function() {{
+                                goNextStep(99);
+                            }});
+                        }}
+                    }})();
+                    </script>
+                """, height=0)
 
             st.markdown("""
 
