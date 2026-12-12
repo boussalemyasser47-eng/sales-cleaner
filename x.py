@@ -2646,7 +2646,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
                     entered_otp = st.text_input(
                         "رمز التحقق (6 أرقام)",
-                        value=st.session_state.get("prefill_otp_code", ""),
+                        value="",
                         max_chars=6,
                         placeholder="000000",
                         key="smart_otp_paste_input"
