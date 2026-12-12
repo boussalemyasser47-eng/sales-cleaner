@@ -2045,6 +2045,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     exe_direct_url,
                     use_container_width=True
                 )
+                st.caption("🛡️ عند التشغيل الأول في ويندوز: اضغط «مزيد من المعلومات» ثم «التشغيل على أي حال».")
 
 
             st.markdown("""
