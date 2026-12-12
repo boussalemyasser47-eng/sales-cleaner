@@ -1986,6 +1986,39 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     <p style="color: #F8FAFC; font-weight: 700; font-size: 15.5px; margin-bottom: 18px;">لديك متجر إلكتروني؟ إذن لديك كل ما تحتاجه لتنظيم مبيعاتك ومضاعفة أرباحك!</p>
                 </div>
             """, unsafe_allow_html=True)
+            # 🎯 شريط توجيهي واضح للتاجر الجزائري لمنع الحيرة وتسهيل التسجيل الفوري
+            st.markdown("""
+                <style>
+                @keyframes pulseMainCta {
+                    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); transform: scale(1); }
+                    50% { box-shadow: 0 0 25px 6px rgba(16, 185, 129, 0.45); transform: scale(1.02); }
+                    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
+                }
+                div[class*="st-key-top_hero_reg_btn"] button {
+                    animation: pulseMainCta 2s infinite !important;
+                    font-size: 17px !important;
+                    min-height: 56px !important;
+                    border: 2px solid #6EE7B7 !important;
+                }
+                .quick-onboard-strip {
+                    max-width: 760px;
+                    margin: 0 auto 18px auto;
+                    background: rgba(16, 185, 129, 0.10);
+                    border: 1px dashed #10B981;
+                    border-radius: 14px;
+                    padding: 12px 16px;
+                    direction: rtl;
+                    text-align: center;
+                    color: #E2E8F0;
+                    font-size: 13.5px;
+                    line-height: 1.7;
+                }
+                </style>
+                <div class="quick-onboard-strip">
+                    <b style="color:#34D399;">👋 جديد هنا؟ افتح متجرك المجاني في 30 ثانية:</b><br>
+                    1️⃣ اضغط على الزر الأخضر بالأسفل ➔ 2️⃣ اكتب بريدك <b>Gmail</b> ورقم هاتفك ➔ 3️⃣ أدخل رمز التأكيد وابدأ مجاناً (<b>0 DA</b>)!
+                </div>
+            """, unsafe_allow_html=True)
 
             _, col_top_cta1, col_top_cta2, _ = st.columns([1.3, 1.2, 1.2, 1.3], gap="medium")
             with col_top_cta1:
