@@ -1,3 +1,4 @@
+
 name: Build Tijaratna Windows EXE
 on:
   workflow_dispatch:
@@ -10,17 +11,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install PyInstaller & PyWebView
+      - name: Install PyInstaller, PyWebView & Pillow
         run: |
-          pip install pyinstaller pywebview
-      - name: Create Launcher Script & Build EXE
+          pip install pyinstaller pywebview pillow
+      - name: Convert Icon & Build EXE
         run: |
           python -c '
+          import os
+          from PIL import Image
+          if os.path.exists("app_icon.png"):
+              img = Image.open("app_icon.png")
+              img.save("app_icon.ico", format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (32, 32)])
           url = "https://" + "tijaratna-data-dz" + "." + "streamlit" + "." + "app/"
           code = f"import webview\nwebview.create_window(\"Tijaratna DataDZ\", \"{url}\", width=1280, height=820)\nwebview.start()\n"
           open("desktop_launcher.py", "w", encoding="utf-8").write(code)
           '
-          pyinstaller --onefile --windowed --name "Tijaratna_DataDZ" desktop_launcher.py
+          if (Test-Path "app_icon.ico") {
+            pyinstaller --onefile --windowed --icon="app_icon.ico" --name "Tijaratna_DataDZ" desktop_launcher.py
+          } else {
+            pyinstaller --onefile --windowed --name "Tijaratna_DataDZ" desktop_launcher.py
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Tijaratna_DataDZ_Windows_EXE
