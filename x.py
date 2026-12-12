@@ -2550,34 +2550,51 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
 
         elif st.session_state["landing_step"] == "register":
-            # 🎮 دليل المهام التفاعلي للتسجيل (يظهر فقط بعد الضغط على زر إنشاء حساب + زر إغلاق X)
+            # 🎮 دليل المهام التفاعلي المطور (شريط تقدم + فتح Gmail + زر استرجاع المساعدة)
             if "hide_reg_quest" not in st.session_state:
                 st.session_state["hide_reg_quest"] = False
 
-            if not st.session_state["hide_reg_quest"]:
-                # تحديد المرحلة تلقائياً حسب تقدم التاجر في التسجيل
+            if st.session_state["hide_reg_quest"]:
+                st.markdown("""
+                    <style>
+                    div[class*="st-key-reopen_reg_quest_btn"] {
+                        position: fixed !important;
+                        bottom: 22px !important;
+                        left: 22px !important;
+                        width: 175px !important;
+                        z-index: 9999999 !important;
+                    }
+                    </style>
+                """, unsafe_allow_html=True)
+                if st.button("💡 مساعدة التسجيل", key="reopen_reg_quest_btn"):
+                    st.session_state["hide_reg_quest"] = False
+                    st.rerun()
+            else:
                 if st.session_state.get("otp_pending_verification", False):
                     reg_q_step = 3
+                    q_pct = 100
                     q_col = "#F59E0B"
-                    q_badge = "🏆 الخطوة 3 من 3 • تفعيل الحساب"
+                    q_badge = "🏆 الخطوة 3 من 3 • 100%"
                     q_title = "📩 أدخل رمز التحقق من Gmail"
-                    q_desc = "افتح تطبيق <b>Gmail</b> الآن، انسخ الرمز المكون من <b>6 أرقام</b> وضعه في الخانة، ثم اضغط <b>«تأكيد والدخول إلى متجرك»</b>!"
+                    q_desc = "افتح <b>Gmail</b> الآن، انسخ الرمز المكون من <b>6 أرقام</b> (تفقد Spam إذا لم يظهر)، ثم اضغط <b>«تأكيد والدخول»</b>!"
                 elif (
                     len(str(st.session_state.get("merchant_em", "")).strip()) > 5
                     and len(str(st.session_state.get("merchant_pw", "")).strip()) >= 6
                     and len(str(st.session_state.get("merchant_phone", "")).replace("+", "").strip()) >= 9
                 ):
                     reg_q_step = 2
+                    q_pct = 66
                     q_col = "#38BDF8"
-                    q_badge = "⚡ الخطوة 2 من 3 • جاهز للإرسال"
+                    q_badge = "⚡ الخطوة 2 من 3 • 66%"
                     q_title = "👇 اختر الباقة واضغط «إنشاء حساب»"
                     q_desc = "بياناتك صحيحة! اختر إحدى الباقات الثلاث مجاناً لمدة 3 أيام، ثم اضغط على الزر الأخضر <b>«إنشاء حساب»</b> بالأسفل."
                 else:
                     reg_q_step = 1
+                    q_pct = 33
                     q_col = "#10B981"
-                    q_badge = "👋 الخطوة 1 من 3 • بيانات المتجر"
+                    q_badge = "👋 الخطوة 1 من 3 • 33%"
                     q_title = "✍️ املأ بياناتك الثلاثة"
-                    q_desc = "اكتب بريدك <b>Gmail</b>، كلمة مرور (6 أحرف على الأقل)، ورقم هاتفك؛ وسينتقل الدليل تلقائياً للخطوة التالية!"
+                    q_desc = "اكتب بريدك <b>Gmail</b>، كلمة مرور (6 أحرف على الأقل)، ورقم هاتفك؛ وسينتقل الدليل تلقائياً!"
 
                 st.markdown(f"""
                     <style>
@@ -2585,9 +2602,9 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                         position: fixed !important;
                         bottom: 22px !important;
                         left: 22px !important;
-                        width: 330px !important;
+                        width: 340px !important;
                         z-index: 9999999 !important;
-                        background: rgba(11, 17, 32, 0.97) !important;
+                        background: rgba(11, 17, 32, 0.98) !important;
                         border: 2px solid {q_col} !important;
                         border-radius: 16px !important;
                         padding: 14px 16px !important;
@@ -2619,9 +2636,15 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                             st.rerun()
 
                     st.markdown(f"""
-                        <div style="color:#F8FAFC; font-weight:900; font-size:14.5px; margin:3px 0 5px 0;">{q_title}</div>
-                        <p style="color:#CBD5E1; font-size:12.5px; line-height:1.6; margin:0;">{q_desc}</p>
+                        <div style="width:100%; background:#1E293B; height:5px; border-radius:999px; margin:6px 0 8px 0; overflow:hidden;">
+                            <div style="width:{q_pct}%; background:{q_col}; height:100%; transition:width 0.35s ease;"></div>
+                        </div>
+                        <div style="color:#F8FAFC; font-weight:900; font-size:14.5px; margin:2px 0 5px 0;">{q_title}</div>
+                        <p style="color:#CBD5E1; font-size:12.5px; line-height:1.6; margin:0 0 8px 0;">{q_desc}</p>
                     """, unsafe_allow_html=True)
+
+                    if reg_q_step == 3:
+                        st.link_button("📬 افتح تطبيق Gmail الآن لجلب الرمز", "https://google.com", use_container_width=True)
 
             _, col_reg_box, _ = st.columns([0.25, 3.0, 0.25])
             with col_reg_box:
