@@ -2644,7 +2644,8 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     """, unsafe_allow_html=True)
 
                     if reg_q_step == 3:
-                        st.link_button("📬 افتح تطبيق Gmail الآن لجلب الرمز", "https://google.com", use_container_width=True)
+                        gmail_direct_url = "https://" + "mail" + "." + "google" + "." + "com" + "/mail/u/0/#inbox"
+                        st.link_button("📬 افتح تطبيق Gmail الآن لجلب الرمز", gmail_direct_url, use_container_width=True)
 
             _, col_reg_box, _ = st.columns([0.25, 3.0, 0.25])
             with col_reg_box:
