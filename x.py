@@ -1997,7 +1997,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.session_state["login_failed_show_fp"] = False
                     st.session_state["landing_step"] = "login"
                     st.rerun()
-         _, col_apk_home, col_pc_home, _ = st.columns([0.8, 1.4, 1.4, 0.8], gap="medium")
+            _, col_apk_home, col_pc_home, _ = st.columns([0.8, 1.4, 1.4, 0.8], gap="medium")
             with col_apk_home:
                 st.link_button(
                     "📲 تحميل تطبيق الهاتف (Android APK)",
