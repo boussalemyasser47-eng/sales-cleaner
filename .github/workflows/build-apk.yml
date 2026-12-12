@@ -37,9 +37,8 @@ jobs:
           PLATFORM_JAR=$(ls $SDK_ROOT/platforms/android-*/android.jar | sort -V | tail -n 1)
           BUILD_TOOLS=$(ls -d $SDK_ROOT/build-tools/* | sort -V | tail -n 1)
           export PATH="$PATH:$BUILD_TOOLS"
-          mkdir -p build/gen build/obj build/apk
-          aapt package -f -m -J build/gen -M android_app/app/src/main/AndroidManifest.xml -I "$PLATFORM_JAR"
-          javac -source 1.8 -target 1.8 -d build/obj -classpath "$PLATFORM_JAR" build/gen/com/tijaratna/datadz/R.java android_app/app/src/main/java/com/tijaratna/datadz/MainActivity.java
+          mkdir -p build/obj build/apk
+          javac -source 1.8 -target 1.8 -d build/obj -classpath "$PLATFORM_JAR" android_app/app/src/main/java/com/tijaratna/datadz/MainActivity.java
           d8 --output build/apk build/obj/com/tijaratna/datadz/*.class
           aapt package -f -M android_app/app/src/main/AndroidManifest.xml -I "$PLATFORM_JAR" -F build/unsigned.apk build/apk
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Tijaratna,O=DZ,C=DZ"
