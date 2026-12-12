@@ -2011,60 +2011,58 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
 
             # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
             # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة (مثل الألعاب)
+            # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة بدون تحريك باقي الصفحة
             pc_step = st.session_state.get("pc_install_step", 0)
             if pc_step > 0:
-                # 1. تحديد موقع المستطيل على الشاشة حسب رقم الخطوة
                 if pc_step == 1:
-                    # أعلى الشاشة تحت أيقونة المتصفح (⋮) أو (⬇️) مباشرة
-                    pos_css = "top: 74px; left: 22px; width: 350px;"
+                    # 1. أعلى اليسار تحت أيقونة التثبيت والقائمة (⋮) مباشرة
+                    pos_css = "top: 76px; left: 20px; width: 340px;"
                     border_col = "#10B981"
                     step_badge = "⬆️ الخطوة 1 من 3 • أعلى المتصفح"
                     step_title = "📍 اضغط على أيقونة التثبيت أو القائمة بالأعلى"
-                    step_desc = "انظر فوق هذا المستطيل مباشرة في شريط المتصفح بالأعلى: اضغط على أيقونة <b>الشاشة والسهم (💻⬇️)</b> أو <b>النقاط الثلاث (⋮)</b>."
+                    step_desc = "انظر فوق هذا المستطيل مباشرة في شريط المتصفح بالأعلى: اضغط على <b>النقاط الثلاث (⋮)</b> أو أيقونة <b>الشاشة والسهم (💻⬇️)</b>."
                     btn_txt = "✅ ضغطت عليها — انتقل للمكان التالي ⬅️"
                 elif pc_step == 2:
-                    # مكان القائمة المنسدلة للمتصفح (أعلى الجانب)
-                    pos_css = "top: 155px; left: 65px; width: 360px;"
+                    # 2. مكان نزول القائمة المنسدلة للمتصفح
+                    pos_css = "top: 165px; left: 70px; width: 350px;"
                     border_col = "#38BDF8"
                     step_badge = "↙️ الخطوة 2 من 3 • داخل القائمة المنسدلة"
                     step_title = "📍 اختر «تثبيت Tijaratna DataDZ»"
                     step_desc = "من القائمة التي فتحت معك في هذا المكان، اختر <b>«تثبيت Tijaratna DataDZ»</b> أو <b>Install page as app</b>."
                     btn_txt = "✅ اخترتها — انتقل للخطوة الأخيرة ⬅️"
                 else:
-                    # وسط الشاشة تماماً مكان نافذة تأكيد التثبيت
-                    pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 380px;"
+                    # 3. وسط الشاشة تماماً مكان نافذة تأكيد التثبيت
+                    pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 370px;"
                     border_col = "#F59E0B"
                     step_badge = "🎯 الخطوة 3 من 3 • وسط الشاشة"
                     step_title = "🏆 اضغط على زر «تثبيت» (Install)"
                     step_desc = "ستظهر لك الآن نافذة التأكيد هنا في وسط الشاشة؛ اضغط على <b>«تثبيت» (Install)</b> وسيظهر البرنامج على سطح مكتبك فوراً!"
                     btn_txt = "🎉 أتممت التثبيت بنجاح! (إنهاء)"
 
-                # 2. تثبيت الحاوية البرمجية في المكان المحدد بدقة
                 st.markdown(f"""
                     <style>
                     @keyframes questPopIn {{
-                        0% {{ opacity: 0; scale: 0.92; }}
-                        100% {{ opacity: 1; scale: 1; }}
+                        0% {{ opacity: 0; transform: scale(0.92); }}
+                        100% {{ opacity: 1; transform: scale(1); }}
                     }}
-                    div[data-testid="stVerticalBlock"]:has(#floating-pc-quest-anchor) {{
+                    div[class*="st-key-pc_quest_floating_box"] {{
                         position: fixed !important;
                         {pos_css}
                         z-index: 9999999 !important;
-                        background: rgba(11, 17, 32, 0.97) !important;
+                        background: rgba(11, 17, 32, 0.98) !important;
                         border: 2px solid {border_col} !important;
                         border-radius: 16px !important;
                         padding: 16px 18px !important;
-                        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 20px {border_col}55 !important;
+                        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 22px {border_col}66 !important;
                         backdrop-filter: blur(14px) !important;
                         direction: rtl !important;
                         text-align: right !important;
-                        animation: questPopIn 0.3s ease-out forwards !important;
                     }}
                     div[class*="st-key-close_pc_quest_x_btn"] button {{
-                        background: rgba(239, 68, 68, 0.15) !important;
+                        background: rgba(239, 68, 68, 0.18) !important;
                         border: 1px solid #EF4444 !important;
                         color: #F87171 !important;
-                        min-height: 30px !important;
+                        min-height: 28px !important;
                         padding: 0 !important;
                         font-size: 13px !important;
                         border-radius: 8px !important;
@@ -2075,11 +2073,10 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                         color: #FFFFFF !important;
                     }}
                     </style>
-                    <div id="floating-pc-quest-anchor" style="display:none;"></div>
                 """, unsafe_allow_html=True)
 
-                with st.container():
-                    q_top_l, q_top_r = st.columns([4.5, 0.8])
+                with st.container(key="pc_quest_floating_box"):
+                    q_top_l, q_top_r = st.columns([4.5, 0.9])
                     with q_top_l:
                         st.markdown(f"<span style='color:{border_col}; font-size:12px; font-weight:800;'>{step_badge}</span>", unsafe_allow_html=True)
                     with q_top_r:
