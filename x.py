@@ -3377,6 +3377,71 @@ import time
 # ========================================================
 if "active_merchant_user" in st.session_state and not is_boss_link:
     current_merchant = st.session_state["active_merchant_user"]
+    # 📡 رادار مراقبة الإنترنت + الحفظ التلقائي لمسودة الفاتورة في ذاكرة الجهاز (LocalStorage)
+    st.components.v1.html("""
+        <script>
+        (function() {
+            const pDoc = window.parent.document;
+            const pWin = window.parent;
+
+            // 1. إنشاء شريط تنبيه انقطاع الشبكة في أعلى الصفحة
+            if (!pDoc.getElementById("net-radar-banner")) {
+                const banner = pDoc.createElement("div");
+                banner.id = "net-radar-banner";
+                banner.style.cssText = "display:none; position:fixed; top:0; left:0; right:0; z-index:99999999; padding:10px 16px; text-align:center; font-family:'IBM Plex Sans Arabic',sans-serif; font-weight:800; font-size:13.5px; direction:rtl; transition:all 0.3s ease;";
+                pDoc.body.appendChild(banner);
+
+                function updateNetStatus() {
+                    if (!pWin.navigator.onLine) {
+                        banner.style.display = "block";
+                        banner.style.background = "#DC2626";
+                        banner.style.color = "#FFFFFF";
+                        banner.innerHTML = "📡 انقطع الاتصال بالإنترنت! لا تغلق الصفحة — بياناتك محفوظة مؤقتاً في ذاكرة جهازك لحين عودة الشبكة.";
+                    } else if (banner.style.display === "block") {
+                        banner.style.background = "#10B981";
+                        banner.style.color = "#022C22";
+                        banner.innerHTML = "✅ عاد الاتصال بالإنترنت بنجاح! يمكنك إكمال عملك الآن.";
+                        setTimeout(() => { banner.style.display = "none"; }, 3500);
+                    }
+                }
+                pWin.addEventListener("offline", updateNetStatus);
+                pWin.addEventListener("online", updateNetStatus);
+                updateNetStatus();
+            }
+
+            // 2. حفظ واسترجاع مسودة الفاتورة تلقائياً في ذاكرة الجهاز (LocalStorage)
+            const draftKey = "tijaratna_invoice_draft_v1";
+            function syncDraft() {
+                const inputs = pDoc.querySelectorAll('input[type="text"]');
+                let saved = {};
+                try { saved = JSON.parse(pWin.localStorage.getItem(draftKey) || "{}"); } catch(e) {}
+
+                inputs.forEach((inp, idx) => {
+                    const labelEl = inp.closest('[data-testid="stTextInput"]')?.querySelector('label');
+                    const fieldName = labelEl ? labelEl.innerText.trim() : ("field_" + idx);
+
+                    // استرجاع القيمة المحفوظة إذا كانت الخانة فارغة
+                    if (!inp.dataset.draftBound) {
+                        inp.dataset.draftBound = "1";
+                        if (!inp.value && saved[fieldName]) {
+                            const setter = Object.getOwnPropertyDescriptor(pWin.HTMLInputElement.prototype, "value").set;
+                            setter.call(inp, saved[fieldName]);
+                            inp.dispatchEvent(new Event("input", { bubbles: true }));
+                        }
+                        inp.addEventListener("input", function() {
+                            let cur = {};
+                            try { cur = JSON.parse(pWin.localStorage.getItem(draftKey) || "{}"); } catch(e) {}
+                            cur[fieldName] = inp.value;
+                            pWin.localStorage.setItem(draftKey, JSON.stringify(cur));
+                        });
+                    }
+                });
+            }
+            setInterval(syncDraft, 1500);
+        })();
+        </script>
+    """, height=0)
+
     st.markdown("""
         <style>
         @import url('https://googleapis.com');
