@@ -2004,8 +2004,73 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     "https://github.com/boussalemyasser47-eng/sales-cleaner/raw/main/app-release.apk",
                     use_container_width=True
                 )
-                st.caption("💻 لمستخدمي الحاسوب: اضغط على أيقونة التثبيت (⬇️) في شريط المتصفح بالأعلى لتثبيته كبرنامج.")
+            with col_pc_home:
+                if st.button("💻 تثبيت برنامج الحاسوب (Windows)", key="start_pc_install_quest_btn", use_container_width=True):
+                    st.session_state["pc_install_step"] = 1
+                    st.rerun()
 
+            # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
+            pc_step = st.session_state.get("pc_install_step", 0)
+            if pc_step > 0:
+                _, col_quest_box, _ = st.columns([0.7, 2.2, 0.7])
+                with col_quest_box:
+                    # صف العنوان مع زر الإغلاق X في الزاوية
+                    q_hdr_col, q_close_col = st.columns([5, 0.7])
+                    with q_hdr_col:
+                        st.markdown(f"<div style='color:#10B981; font-weight:900; font-size:15px; direction:rtl; text-align:right; padding-top:6px;'>🎮 مهمة تثبيت برنامج الحاسوب (الخطوة {pc_step} من 3)</div>", unsafe_allow_html=True)
+                    with q_close_col:
+                        if st.button("✕", key="close_pc_quest_x_btn"):
+                            st.session_state["pc_install_step"] = 0
+                            st.rerun()
+
+                    # شريط التقدم البصري للمهمة
+                    progress_pct = int((pc_step / 3) * 100)
+                    st.markdown(f"""
+                        <div style="width:100%; background:#1E293B; height:7px; border-radius:999px; margin:6px 0 14px 0; overflow:hidden;">
+                            <div style="width:{progress_pct}%; background:linear-gradient(90deg, #10B981, #34D399); height:100%; transition:width 0.3s ease;"></div>
+                        </div>
+                    """, unsafe_allow_html=True)
+
+                    if pc_step == 1:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #10B981; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#34D399; font-weight:800; font-size:16px; margin-bottom:6px;">📍 الخطوة 1: افتح قائمة المتصفح</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    انظر إلى <b>أعلى زاوية المتصفح</b> (Chrome أو Edge) واضغط على أيقونة <b>النقاط الثلاث (⋮)</b>، أو ابحث عن أيقونة <b>شاشة وعليها سهم تنزيل (💻⬇️)</b> في شريط العنوان بالأعلى.
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("✅ وجدتها وضغطت عليها — انتقل للخطوة 2 ⬅️", key="pc_quest_next_1"):
+                            st.session_state["pc_install_step"] = 2
+                            st.rerun()
+
+                    elif pc_step == 2:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #38BDF8; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#38BDF8; font-weight:800; font-size:16px; margin-bottom:6px;">📍 الخطوة 2: اختر تثبيت التطبيق</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    من القائمة التي ظهرت لك، اختر <b>«تثبيت Tijaratna DataDZ»</b> (أو <b>Save and share ➔ Install page as app</b>).
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("✅ اخترتها — انتقل للخطوة الأخيرة ⬅️", key="pc_quest_next_2"):
+                            st.session_state["pc_install_step"] = 3
+                            st.rerun()
+
+                    elif pc_step == 3:
+                        st.markdown("""
+                            <div style="background:#0F172A; border:2px solid #F59E0B; border-radius:14px; padding:18px; direction:rtl; text-align:right; margin-bottom:10px;">
+                                <div style="color:#FBBF24; font-weight:800; font-size:16px; margin-bottom:6px;">🏆 الخطوة 3 والأخيرة: تأكيد التثبيت</div>
+                                <p style="color:#E2E8F0; font-size:14px; line-height:1.7; margin:0;">
+                                    ستظهر لك نافذة تأكيد صغيرة في وسط الشاشة؛ اضغط على زر <b>«تثبيت» (Install)</b>.<br>
+                                    🎉 <b>مبروك!</b> ستظهر أيقونة <b>Tijaratna DataDZ</b> الآن على سطح المكتب كبرنامج ويندوز مستقل!
+                                </p>
+                            </div>
+                        """, unsafe_allow_html=True)
+                        if st.button("🎉 أتممت المهمة بنجاح! (إغلاق الدليل)", key="pc_quest_finish_3"):
+                            st.session_state["pc_install_step"] = 0
+                            st.balloons()
+                            st.rerun()
             st.markdown("""
 
                 <div style="text-align:center; direction:rtl; margin-top:35px;">
