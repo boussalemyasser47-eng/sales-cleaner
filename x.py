@@ -2643,9 +2643,9 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                         <p style="color:#CBD5E1; font-size:12.5px; line-height:1.6; margin:0 0 8px 0;">{q_desc}</p>
                     """, unsafe_allow_html=True)
 
-                    if reg_q_step == 3:
-                        gmail_direct_url = "https://" + "mail" + "." + "google" + "." + "com" + "/mail/u/0/#inbox"
-                        st.link_button("📬 افتح تطبيق Gmail الآن لجلب الرمز", gmail_direct_url, use_container_width=True)
+                 if reg_q_step == 3:
+                     gmail_direct_url = "https://" + "mail" + "." + "google" + "." + "com" + "/mail/u/0/#search/in%3Aanywhere+Tijaratna"
+                     st.link_button("📬 افتح رسالة الرمز في Gmail مباشرة", gmail_direct_url, use_container_width=True)
 
             _, col_reg_box, _ = st.columns([0.25, 3.0, 0.25])
             with col_reg_box:
