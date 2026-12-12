@@ -2046,64 +2046,6 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     use_container_width=True
                 )
 
-                st.markdown(f"""
-                    <style>
-                    @keyframes questPopIn {{
-                        0% {{ opacity: 0; transform: scale(0.92); }}
-                        100% {{ opacity: 1; transform: scale(1); }}
-                    }}
-                    div[class*="st-key-pc_quest_floating_box"] {{
-                        position: fixed !important;
-                        {pos_css}
-                        z-index: 9999999 !important;
-                        background: rgba(11, 17, 32, 0.98) !important;
-                        border: 2px solid {border_col} !important;
-                        border-radius: 16px !important;
-                        padding: 16px 18px !important;
-                        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 22px {border_col}66 !important;
-                        backdrop-filter: blur(14px) !important;
-                        direction: rtl !important;
-                        text-align: right !important;
-                    }}
-                    div[class*="st-key-close_pc_quest_x_btn"] button {{
-                        background: rgba(239, 68, 68, 0.18) !important;
-                        border: 1px solid #EF4444 !important;
-                        color: #F87171 !important;
-                        min-height: 28px !important;
-                        padding: 0 !important;
-                        font-size: 13px !important;
-                        border-radius: 8px !important;
-                        box-shadow: none !important;
-                    }}
-                    div[class*="st-key-close_pc_quest_x_btn"] button:hover {{
-                        background: #EF4444 !important;
-                        color: #FFFFFF !important;
-                    }}
-                    </style>
-                """, unsafe_allow_html=True)
-
-                with st.container(key="pc_quest_floating_box"):
-                    q_top_l, q_top_r = st.columns([4.5, 0.9])
-                    with q_top_l:
-                        st.markdown(f"<span style='color:{border_col}; font-size:12px; font-weight:800;'>{step_badge}</span>", unsafe_allow_html=True)
-                    with q_top_r:
-                        if st.button("✕", key="close_pc_quest_x_btn"):
-                            st.session_state["pc_install_step"] = 0
-                            st.rerun()
-
-                    st.markdown(f"""
-                        <div style="color:#F8FAFC; font-weight:900; font-size:15.5px; margin:4px 0 6px 0;">{step_title}</div>
-                        <p style="color:#CBD5E1; font-size:13px; line-height:1.65; margin:0 0 12px 0;">{step_desc}</p>
-                    """, unsafe_allow_html=True)
-
-                    if st.button(btn_txt, key=f"pc_quest_step_btn_{pc_step}", use_container_width=True):
-                        if pc_step < 3:
-                            st.session_state["pc_install_step"] = pc_step + 1
-                            st.rerun()
-                        else:
-                            st.session_state["pc_install_step"] = 0
-                            st.balloons()
-                            st.rerun()
 
             st.markdown("""
 
