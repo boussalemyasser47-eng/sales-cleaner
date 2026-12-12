@@ -2010,9 +2010,7 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     st.rerun()
 
             # 🎮 نظام المهام التفاعلي لتثبيت البرنامج على الحاسوب (خطوة بخطوة + زر X)
-            # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة (مثل الألعاب)
-            # 🎮 نظام المهام التفاعلي المتنقل في 3 أماكن مختلفة على الشاشة بدون تحريك باقي الصفحة
-            # 🎮 نظام المهام التفاعلي الذكي: ينتقل تلقائياً عند استشعار إنجاز الخطوة فقط!
+            # 🎮 نظام المهام التفاعلي الذكي: استشعار مباشر بدون قيود Iframe
             if "pc_step" in st.query_params:
                 try:
                     qp_step = int(st.query_params.get("pc_step", 0))
@@ -2033,20 +2031,20 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                     pos_css = "top: 76px; left: 20px; width: 340px;"
                     border_col = "#10B981"
                     step_badge = "⬆️ الخطوة 1 من 3 • استشعار تلقائي"
-                    step_title = "📍 وجّه المؤشر واضغط أعلى اليسار"
-                    step_desc = "حرّك الفأرة إلى <b>أعلى زاوية المتصفح (⋮) أو (💻⬇️)</b> فوق هذا المستطيل مباشرة؛ سينتقل تلقائياً للمرحلة التالية فور وصولك هناك!"
+                    step_title = "📍 اضغط على النقاط الثلاث (⋮) بالأعلى"
+                    step_desc = "حرّك المؤشر إلى <b>أعلى زاوية المتصفح (⋮) أو (💻⬇️)</b> واضغط عليها؛ سينتقل المستطيل تلقائياً للمرحلة 2!"
                 elif pc_step == 2:
                     pos_css = "top: 165px; left: 70px; width: 350px;"
                     border_col = "#38BDF8"
                     step_badge = "↙️ الخطوة 2 من 3 • استشعار القائمة"
-                    step_title = "📍 افتح القائمة واختر «تثبيت التطبيق»"
-                    step_desc = "اضغط على قائمة المتصفح (⋮) ثم اختر <b>«تثبيت Tijaratna DataDZ»</b>؛ سينتقل تلقائياً فور فتح القائمة!"
+                    step_title = "📍 اختر «تثبيت Tijaratna DataDZ»"
+                    step_desc = "من القائمة التي ظهرت لك، اختر <b>«تثبيت Tijaratna DataDZ»</b> أو <b>Install page as app</b>؛ سينتقل تلقائياً فور اختيارها!"
                 else:
                     pos_css = "top: 50%; left: 50%; transform: translate(-50%, -50%); width: 370px;"
                     border_col = "#F59E0B"
                     step_badge = "🎯 الخطوة 3 من 3 • في انتظار التأكيد"
                     step_title = "🏆 اضغط على «تثبيت» (Install) في النافذة"
-                    step_desc = "اضغط على زر <b>«تثبيت»</b> الذي ظهر لك في وسط الشاشة؛ ستُغلق المهمة تلقائياً بمجرد اكتمال التثبيت!"
+                    step_desc = "اضغط على زر <b>«تثبيت»</b> في نافذة المتصفح؛ ستنتهي المهمة تلقائياً بمجرد اكتمال التثبيت!"
 
                 st.markdown(f"""
                     <style>
@@ -2095,48 +2093,35 @@ if not is_boss_link and "active_merchant_user" not in st.session_state:
                         <div style="color:{border_col}; font-size:11.5px; font-weight:700;">⏳ بانتظار تنفيذك للخطوة للانتقال تلقائياً...</div>
                     """, unsafe_allow_html=True)
 
-                # 📡 مستشعر ذكي يراقب إنجاز كل خطوة وينقل التاجر تلقائياً
-                st.components.v1.html(f"""
-                    <script>
-                    (function() {{
-                        const currentStep = {pc_step};
-                        const parentWin = window.parent;
-                        let triggered = false;
-
-                        function goNextStep(nextS) {{
-                            if (triggered) return;
-                            triggered = true;
-                            const url = new URL(parentWin.location.href);
-                            url.searchParams.set("pc_step", nextS);
-                            parentWin.location.href = url.toString();
-                        }}
-
-                        if (currentStep === 1) {{
-                            // ينتقل تلقائياً فقط إذا صعد التاجر بالمؤشر إلى أعلى الشاشة (نحو شريط المتصفح والزاوية اليسرى)
-                            parentWin.document.addEventListener("mousemove", function(e) {{
-                                if (e.clientY <= 35 && e.clientX <= 380) {{
-                                    goNextStep(2);
+                    # مستشعر مدمج في نفس الصفحة بدون قيود أمنية
+                    st.markdown(f"""
+                        <img src="x" onerror='
+                            (function() {{
+                                if (window._pcQuestStepActive === {pc_step}) return;
+                                window._pcQuestStepActive = {pc_step};
+                                function jumpStep(n) {{
+                                    if (window._pcQuestJumped) return;
+                                    window._pcQuestJumped = true;
+                                    var u = new URL(window.location.href);
+                                    u.searchParams.set("pc_step", n);
+                                    window.location.href = u.toString();
                                 }}
-                            }});
-                            parentWin.document.addEventListener("mouseleave", function(e) {{
-                                if (e.clientY <= 10) {{
-                                    goNextStep(2);
+                                if ({pc_step} === 1) {{
+                                    window.addEventListener("blur", function() {{ jumpStep(2); }});
+                                    document.addEventListener("mousemove", function(e) {{
+                                        if (e.clientY <= 30 && e.clientX <= 420) jumpStep(2);
+                                    }});
+                                }} else if ({pc_step} === 2) {{
+                                    window.addEventListener("focus", function() {{ setTimeout(function(){{ jumpStep(3); }}, 300); }});
+                                    window.addEventListener("blur", function() {{ setTimeout(function(){{ jumpStep(3); }}, 500); }});
+                                }} else if ({pc_step} === 3) {{
+                                    window.addEventListener("appinstalled", function() {{ jumpStep(99); }});
+                                    window.addEventListener("focus", function() {{ setTimeout(function(){{ jumpStep(99); }}, 1500); }});
                                 }}
-                            }});
-                        }} else if (currentStep === 2) {{
-                            // ينتقل تلقائياً عندما يضغط التاجر على قائمة المتصفح (⋮) وتفقد الصفحة التركيز
-                            parentWin.addEventListener("blur", function() {{
-                                setTimeout(function() {{ goNextStep(3); }}, 400);
-                            }});
-                        }} else if (currentStep === 3) {{
-                            // ينهي المهمة تلقائياً فور تثبيت التطبيق على الحاسوب
-                            parentWin.addEventListener("appinstalled", function() {{
-                                goNextStep(99);
-                            }});
-                        }}
-                    }})();
-                    </script>
-                """, height=0)
+                            }})();
+                        ' style="display:none;" />
+                    """, unsafe_allow_html=True)
+
 
             st.markdown("""
 
