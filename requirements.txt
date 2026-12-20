@@ -12,3 +12,6 @@ google-auth
 
 moviepy
 numpy
+streamlit
+moviepy>=2.0.0
+numpy
