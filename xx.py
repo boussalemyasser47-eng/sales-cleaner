@@ -3,26 +3,26 @@ from moviepy import AudioClip, VideoClip
 import numpy as np
 import streamlit as st
 
-st.title("🎬 صانع معارك الأنمي السينمائية (كاميرا ديناميكية + مؤثرات)")
+st.title("⚔️ مولد معارك الأنمي الملحمية (سيوف + هالة طاقة + تصادم أشعة)")
 
-if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
-    with st.spinner("جاري تحريك الكاميرا والمؤثرات البصرية والموسيقى..."):
+if st.button("أنشئ المعركة الملحمية الكاملة 🔥"):
+    with st.spinner("جاري رندر السيوف، الهالات، وتصادم أشعة الطاقة..."):
         WIDTH, HEIGHT = 720, 1280
-        DURATION = 8
+        DURATION = 10
         FPS = 30
-        GROUND_Y = 950
+        GROUND_Y = 960
 
-        impacts = (1.4, 2.6, 3.6, 4.4, 5.0, 5.5, 5.9, 6.2, 6.5, 7.1)
+        impacts = (1.3, 2.2, 3.0, 3.7, 4.3, 4.8)
         palette = (
-            (255, 110, 20),
+            (255, 140, 20),
             (0, 220, 255),
-            (50, 255, 100),
-            (255, 230, 50),
+            (255, 240, 100),
+            (255, 255, 255),
         )
 
         y_grad = np.reshape(np.linspace(0, 1, HEIGHT), (HEIGHT, 1, 1))
         grad_col = (
-            y_grad * np.array((12, 15, 26)) + (1 - y_grad) * np.array((28, 32, 50))
+            y_grad * np.array((10, 12, 22)) + (1 - y_grad) * np.array((24, 28, 46))
         ).astype(np.uint8)
         BASE_BG = np.repeat(grad_col, WIDTH, axis=1)
 
@@ -38,37 +38,48 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
             return 0.0
 
         particles = []
-        for idx, imp_time in enumerate(impacts):
-            cx = WIDTH // 2 + random.randint(-40, 40)
+        for imp_time in impacts:
+            cx = WIDTH // 2 + random.randint(-30, 30)
             cy = GROUND_Y - 140
-            count = 70 if idx == len(impacts) - 1 else 28
-            for _ in range(count):
+            for _ in range(32):
                 angle = random.uniform(0, 2 * np.pi)
-                speed = random.uniform(350, 1450)
+                speed = random.uniform(350, 1300)
                 particles.append({
                     "t0": imp_time,
                     "cx": cx,
                     "cy": cy,
                     "vx": np.cos(angle) * speed,
                     "vy": np.sin(angle) * speed,
-                    "size": random.randint(7, 16),
+                    "size": random.randint(6, 15),
                     "color": random.choice(palette),
                 })
 
-        # تجهيز خطوط السرعة الجانبية (Anime Speed Lines)
         speed_lines = [
             {
-                "y": random.randint(150, HEIGHT - 150),
-                "speed": random.randint(2500, 4500),
-                "len": random.randint(140, 320),
+                "y": random.randint(140, HEIGHT - 140),
+                "speed": random.randint(2800, 4800),
+                "len": random.randint(150, 340),
                 "thick": random.randint(2, 5),
                 "off": random.uniform(0, 5),
             }
-            for _ in range(22)
+            for _ in range(25)
         ]
 
+        def draw_limb(frame, p1, p2, color, thickness=10):
+            x1, y1 = int(p1[0]), int(p1[1])
+            x2, y2 = int(p2[0]), int(p2[1])
+            steps = max(abs(x2 - x1), abs(y2 - y1), 1)
+            xs = np.linspace(x1, x2, steps).astype(int)
+            ys = np.linspace(y1, y2, steps).astype(int)
+            r = thickness // 2
+            for x, y in zip(xs, ys):
+                x_min, x_max = max(0, x - r), min(WIDTH, x + r)
+                y_min, y_max = max(0, y - r), min(HEIGHT, y + r)
+                if x_min < x_max and y_min < y_max:
+                    frame[y_min:y_max, x_min:x_max] = color
+
         def draw_curve(frame, p0, p1, p2, color, thickness=11):
-            ts = np.linspace(0, 1, 26)
+            ts = np.linspace(0, 1, 24)
             r = thickness // 2
             for t_val in ts:
                 bx = int((1 - t_val) ** 2 * p0[0] + 2 * (1 - t_val) * t_val * p1[0] + t_val ** 2 * p2[0])
@@ -100,12 +111,10 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
             sub_frame = frame[y_min:y_max, x_min:x_max]
             if mask.shape == sub_frame.shape[:2]:
                 sub_frame[mask] = color
-        # 1. رسم قوس ضربة أنمي حاد (Slash Arc) عند اللكمات والركلات
-        def draw_slash_arc(frame, center, radius, start_deg, end_deg, color, thickness=14):
+        def draw_slash_arc(frame, center, radius, start_deg, end_deg, color, thickness=15):
             cx, cy = int(center[0]), int(center[1])
-            angles = np.linspace(np.deg2rad(start_deg), np.deg2rad(end_deg), 25)
+            angles = np.linspace(np.deg2rad(start_deg), np.deg2rad(end_deg), 22)
             for idx, ang in enumerate(angles):
-                # تدرج السماكة ليكون القوس مدبباً من الأطراف وعريضاً في المنتصف
                 taper = np.sin((idx / max(1, len(angles) - 1)) * np.pi)
                 r_thick = max(2, int((thickness * taper) // 2))
                 px = int(cx + np.cos(ang) * radius)
@@ -115,25 +124,25 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
                 if x1 < x2 and y1 < y2:
                     frame[y1:y2, x1:x2] = color
 
-        # 2. رسم غبار الأرضية وتصدعاتها عند القفز والضربات
-        def draw_ground_impact(frame, cx, cy, progress, color=(150, 160, 180)):
-            if progress <= 0 or progress >= 1:
-                return
-            spread = int(120 * progress)
-            size = max(2, int(18 * (1 - progress)))
-            for side in (-1, 1):
-                dx = int(cx + side * spread)
-                dy = int(cy - 25 * np.sin(progress * np.pi))
-                draw_circle(frame, (dx, dy), size, color, filled=True)
+        def draw_energy_aura(frame, cx, cy, outer_color, inner_color, t):
+            for i in range(14):
+                seed = i * 17.3
+                life = (t * 2.5 + i * 0.14) % 1.0
+                ox = int(np.sin(seed + t * 5) * 48 * (1 - life * 0.4))
+                ay = int(cy - life * 240)
+                w = max(3, int(14 * (1 - life)))
+                h = max(10, int(45 * (1 - life)))
+                x1, x2 = max(0, cx + ox - w), min(WIDTH, cx + ox + w)
+                y1, y2 = max(0, ay - h), min(HEIGHT, ay)
+                if x1 < x2 and y1 < y2:
+                    frame[y1:y2, x1:x2] = outer_color if i % 2 == 0 else inner_color
 
-        def rotate_pt(pt, center, angle_rad):
-            ox, oy = center
-            px, py = pt
-            qx = ox + np.cos(angle_rad) * (px - ox) - np.sin(angle_rad) * (py - oy)
-            qy = oy + np.sin(angle_rad) * (px - ox) + np.cos(angle_rad) * (py - oy)
-            return (qx, qy)
+        def apply_bloom(frame, strength=0.35):
+            bright = np.maximum(0, frame.astype(np.int16) - 150).astype(np.uint8)
+            small = bright[::8, ::8]
+            glow = np.repeat(np.repeat(small, 8, axis=0), 8, axis=1)[:HEIGHT, :WIDTH]
+            return np.clip(frame.astype(np.int16) + (glow * strength).astype(np.int16), 0, 255).astype(np.uint8)
 
-        # دالة تطبيق الكاميرا السينمائية (Zoom + Pan) على الإطار بالكامل
         def apply_camera(frame, zoom, focus_x, focus_y):
             if zoom <= 1.01 and focus_x == WIDTH // 2 and focus_y == HEIGHT // 2:
                 return frame
@@ -142,241 +151,239 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
             x1 = int(np.clip(focus_x - crop_w // 2, 0, WIDTH - crop_w))
             y1 = int(np.clip(focus_y - crop_h // 2, 0, HEIGHT - crop_h))
             cropped = frame[y1 : y1 + crop_h, x1 : x1 + crop_w]
-            # تكبير سريع باستخدام Nearest-Neighbor للحفاظ على حدة خطوط الأنمي وسرعة الرندر
             row_idx = (np.arange(HEIGHT) * crop_h // HEIGHT)
             col_idx = (np.arange(WIDTH) * crop_w // WIDTH)
             return cropped[np.reshape(row_idx, (-1, 1)), np.reshape(col_idx, (1, -1))]
 
-        def draw_becker_fighter(frame, cx, cy, color, facing=1, punch=0.0, kick=0.0, flip_angle=0.0, hollow_head=True, t=0.0):
-            ghost_steps = ((0.03, 0.25), (0.015, 0.5)) if (punch > 0.2 or kick > 0.2 or abs(flip_angle) > 0.1) else ()
-            layers = (
-                (ghost_steps[0][0], tuple(int(c * 0.25) for c in color)),
-                (ghost_steps[1][0], tuple(int(c * 0.5) for c in color)),
-                (0.0, color),
-            ) if ghost_steps else ((0.0, color),)
+        def draw_anime_warrior(frame, cx, cy, color, sword_glow, facing=1, slash=0.0, beam_pose=False, hollow_head=True, t=0.0):
+            idle_bounce = np.sin(t * 9.0) * 7
+            stance_crouch = 18 + int(idle_bounce) + (15 if beam_pose else int(slash * 10))
+            lean = int((24 + (35 if beam_pose else slash * 32)) * facing)
 
-            for dt_lag, layer_col in layers:
-                t_eff = max(0.0, t - dt_lag)
-                cx_eff = cx - int(dt_lag * 350 * facing * max(punch, kick))
-                ang_eff = max(0.0, flip_angle - dt_lag * 10.0) if abs(flip_angle) > 0.01 else 0.0
+            hip = (cx - 6 * facing, cy - 88 + stance_crouch)
+            spine_mid = (cx + lean * 0.4 - 8 * facing, cy - 128 + stance_crouch)
+            neck = (cx + lean, cy - 162 + stance_crouch)
+            head = (cx + int(lean * 1.25), cy - 194 + stance_crouch)
 
-                pivot = (cx_eff, cy - 105)
-                def tr(pt):
-                    return rotate_pt(pt, pivot, ang_eff) if abs(ang_eff) > 0.01 else pt
+            if hollow_head:
+                draw_circle(frame, head, 23, color, filled=False, thickness=7)
+            else:
+                draw_circle(frame, head, 23, color, filled=True)
 
-                idle_bounce = np.sin(t_eff * 9.0) * 8
-                attack_drive = max(punch, kick)
-                stance_crouch = 18 + int(idle_bounce) + int(attack_drive * 12)
-                lean = int((22 + attack_drive * 38) * facing)
+            draw_curve(frame, neck, spine_mid, hip, color, 11)
 
-                hip = tr((cx_eff - 6 * facing, cy - 88 + stance_crouch))
-                spine_mid = tr((cx_eff + lean * 0.4 - 8 * facing, cy - 128 + stance_crouch))
-                neck = tr((cx_eff + lean, cy - 162 + stance_crouch))
-                head = tr((cx_eff + int(lean * 1.25), cy - 194 + stance_crouch))
+            walk_phase = cx * 0.08 * facing
+            walk_amp = 0.0 if beam_pose else max(0.0, 1.0 - slash * 1.5)
+            s1 = np.sin(walk_phase) * 28 * walk_amp
+            k1 = (cx - 30 * facing + s1 * 0.5, cy - 46 + stance_crouch // 2)
+            f1 = (cx - 46 * facing + s1, cy)
+            draw_curve(frame, hip, k1, f1, color, 10)
 
-                if hollow_head:
-                    draw_circle(frame, head, 23, layer_col, filled=False, thickness=7)
-                else:
-                    draw_circle(frame, head, 23, layer_col, filled=True)
+            s2 = np.sin(walk_phase + np.pi) * 28 * walk_amp
+            k2 = (cx + 26 * facing + s2 * 0.5, cy - 46 + stance_crouch // 2)
+            f2 = (cx + 42 * facing + s2, cy)
+            draw_curve(frame, hip, k2, f2, color, 10)
 
-                draw_curve(frame, neck, spine_mid, hip, layer_col, 11)
+            sh = (neck[0], neck[1] + 8)
 
-                walk_phase = cx_eff * 0.09 * facing
-                walk_amp = max(0.0, 1.0 - attack_drive * 1.5)
-                s1 = np.sin(walk_phase) * 32 * walk_amp
-                l1 = max(0.0, np.cos(walk_phase)) * 24 * walk_amp
+            if beam_pose:
+                hand_pos = (sh[0] + 68 * facing, sh[1] + 10)
+                elbow_pos = (sh[0] + 34 * facing, sh[1] + 22)
+                draw_curve(frame, sh, elbow_pos, hand_pos, color, 10)
+                draw_circle(frame, hand_pos, 26 + int(6 * np.sin(t * 25)), sword_glow, filled=True)
+                draw_circle(frame, hand_pos, 15, (255, 255, 255), filled=True)
+                return hand_pos
+            else:
+                be = (sh[0] - 28 * facing, sh[1] + 18)
+                bh = (sh[0] - 14 * facing, sh[1] - 10)
+                draw_curve(frame, sh, be, bh, color, 9)
 
-                k1 = tr((cx_eff - 28 * facing + s1 * 0.6, cy - 46 + stance_crouch // 2 - l1 * 0.6))
-                f1 = tr((cx_eff - 42 * facing + s1, cy - l1))
-                draw_curve(frame, hip, k1, f1, layer_col, 10)
+                ge = (sh[0] + 20 * facing, sh[1] + 18)
+                gh = (sh[0] + 48 * facing, sh[1] - 4)
+                pe = (sh[0] + 55 * facing, sh[1] - 6)
+                ph = (sh[0] + 95 * facing, sh[1] - 4)
 
-                s2 = np.sin(walk_phase + np.pi) * 32 * walk_amp
-                l2 = max(0.0, np.cos(walk_phase + np.pi)) * 24 * walk_amp
-                sk2 = (cx_eff + 24 * facing + s2 * 0.6, cy - 46 + stance_crouch // 2 - l2 * 0.6)
-                sf2 = (cx_eff + 36 * facing + s2, cy - l2)
+                ce = (ge[0] + (pe[0] - ge[0]) * slash, ge[1] + (pe[1] - ge[1]) * slash)
+                ch = (gh[0] + (ph[0] - gh[0]) * slash, gh[1] + (ph[1] - gh[1]) * slash)
+                draw_curve(frame, sh, ce, ch, color, 9)
 
-                kk2 = (cx_eff + 65 * facing, cy - 125)
-                kf2 = (cx_eff + 140 * facing, cy - 145)
-                ck2 = tr((sk2[0] + (kk2[0] - sk2[0]) * kick, sk2[1] + (kk2[1] - sk2[1]) * kick))
-                cf2 = tr((sf2[0] + (kf2[0] - sf2[0]) * kick, sf2[1] + (kf2[1] - sf2[1]) * kick))
-                draw_curve(frame, hip, ck2, cf2, layer_col, 10)
-
-                sh = (neck[0], neck[1] + 8)
-                be = tr((sh[0] - 28 * facing, sh[1] + 18 + int(idle_bounce * 0.5)))
-                bh = tr((sh[0] - 12 * facing, sh[1] - 12 + int(idle_bounce * 0.5)))
-                draw_curve(frame, sh, be, bh, layer_col, 9)
-
-                ge = (sh[0] + 22 * facing, sh[1] + 22 - int(idle_bounce * 0.5))
-                gh = (sh[0] + 52 * facing, sh[1] - 6 - int(idle_bounce * 0.5))
-                pe = (sh[0] + 65 * facing, sh[1] - 10)
-                ph = (sh[0] + 135 * facing, sh[1] - 8)
-
-                ce = tr((ge[0] + (pe[0] - ge[0]) * punch, ge[1] + (pe[1] - ge[1]) * punch))
-                ch = tr((gh[0] + (ph[0] - gh[0]) * punch, gh[1] + (ph[1] - gh[1]) * punch))
-                draw_curve(frame, sh, ce, ch, layer_col, 9)
+                sword_angle = np.deg2rad((-65 + slash * 135) * facing)
+                tip = (
+                    ch[0] + np.sin(sword_angle) * 145,
+                    ch[1] - np.cos(sword_angle) * 145,
+                )
+                draw_limb(frame, ch, tip, sword_glow, 16)
+                draw_limb(frame, ch, tip, (255, 255, 255), 6)
+                return tip
         def make_frame(t):
             flash = 0.0
             shake_x, shake_y = 0, 0
             impact_frame = False
 
-            for idx, imp in enumerate(impacts):
+            for imp in impacts:
                 dt = t - imp
-                if 0 <= dt < 0.04:
-                    impact_frame = True  # ومضة صدمة الأنمي (Impact Frame) لجزء من الثانية!
-                if 0 <= dt < 0.25:
-                    intensity = (1 - dt / 0.25) ** 2
-                    flash = max(flash, intensity * 0.7)
-                    amp = 32 if idx == len(impacts) - 1 else 15
-                    shake_x += int(random.uniform(-amp, amp) * intensity)
-                    shake_y += int(random.uniform(-amp, amp) * intensity)
+                if 0 <= dt < 0.035:
+                    impact_frame = True
+                if 0 <= dt < 0.22:
+                    intensity = (1 - dt / 0.22) ** 2
+                    flash = max(flash, intensity * 0.6)
+                    shake_x += int(random.uniform(-16, 16) * intensity)
+                    shake_y += int(random.uniform(-16, 16) * intensity)
+
+            if 6.8 <= t <= 9.5:
+                shake_x += random.randint(-10, 10)
+                shake_y += random.randint(-10, 10)
 
             frame = BASE_BG.copy()
             if flash > 0.01:
-                tint = np.array((int(90 * flash), int(50 * flash), int(20 * flash)), dtype=np.uint8)
+                tint = np.array((int(80 * flash), int(45 * flash), int(20 * flash)), dtype=np.uint8)
                 frame = np.clip(frame.astype(np.int16) + tint, 0, 255).astype(np.uint8)
 
             h_list = [get_hit(t, imp, span=0.2) for imp in impacts]
             active_hit = max(h_list)
 
-            # رسم خطوط السرعة الجانبية عند الهجمات المتسارعة (من الثانية 4.2 إلى 7.5)
-            if 4.2 <= t <= 7.5 or active_hit > 0.3:
+            if (3.5 <= t <= 5.0) or (6.8 <= t <= 9.6):
                 for line in speed_lines:
                     lx = int(((t + line["off"]) * line["speed"]) % (WIDTH + line["len"]) - line["len"])
                     ly = line["y"]
                     x1, x2 = max(0, lx), min(WIDTH, lx + line["len"])
                     if x1 < x2:
-                        frame[ly : ly + line["thick"], x1:x2] = (160, 200, 255)
+                        frame[ly : ly + line["thick"], x1:x2] = (140, 180, 240)
 
             gy = GROUND_Y + shake_y
             if 0 <= gy < HEIGHT - 20:
-                frame[gy : gy + 5, :] = (255, 140, 40)
-                frame[gy + 5 : HEIGHT - 110, :] = (20, 24, 36)
+                frame[gy : gy + 5, :] = (255, 150, 40)
+                frame[gy + 5 : HEIGHT - 110, :] = (18, 22, 34)
 
-            for b_idx in range(4):
-                bx = 120 + b_idx * 160 + shake_x // 2
-                by = 320 + int(25 * np.sin(t * 4 + b_idx)) + shake_y // 2
-                bs = 36
-                frame[by : by + bs, bx : bx + bs] = (45, 55, 80)
-                frame[by + 4 : by + bs - 4, bx + 4 : bx + bs - 4] = (255, 130, 30) if int(t * 5) % 4 == b_idx else (30, 38, 58)
-
-            p1_punch = max(h_list[0], h_list[2], h_list[4], h_list[6], h_list[8])
-            p1_kick = max(h_list[1], h_list[9])
-            p2_punch = max(h_list[3], h_list[7])
-            p2_kick = h_list[5]
-
-            flip1 = 0.0
-            jump1 = 0
-            if 6.6 <= t <= 7.2:
-                prog = smoothstep((t - 6.6) / 0.6)
-                flip1 = prog * 2 * np.pi
-                jump1 = int(np.sin(prog * np.pi) * 180)
+            is_beam_phase = t >= 5.3
 
             if t < 1.0:
-                dist = 300 - 140 * smoothstep(t / 1.0)
+                dist = 290 - 135 * smoothstep(t / 1.0)
+            elif not is_beam_phase:
+                dist = 155 - 80 * active_hit
             else:
-                dist = 160 - 95 * active_hit
+                retreat = smoothstep((t - 5.3) / 0.6)
+                dist = 155 + 95 * retreat
 
-            knockback = 230 * smoothstep((t - 7.1) / 0.7) if t > 7.1 else 0
+            knockback = 220 * smoothstep((t - 9.2) / 0.7) if t > 9.2 else 0
 
             p1_x = int((WIDTH // 2) - dist + shake_x)
-            p1_y = GROUND_Y - jump1 + shake_y
-            draw_becker_fighter(
+            p1_y = GROUND_Y + shake_y
+            p2_x = int((WIDTH // 2) + dist + knockback + shake_x)
+            p2_y = GROUND_Y + shake_y
+
+            if 5.3 <= t <= 9.2:
+                draw_energy_aura(frame, p1_x, p1_y, (255, 120, 20), (255, 230, 80), t)
+                draw_energy_aura(frame, p2_x, p2_y, (0, 160, 255), (140, 240, 255), t + 0.5)
+
+            p1_slash = max(h_list[0], h_list[2], h_list[4]) if not is_beam_phase else 0.0
+            p2_slash = max(h_list[1], h_list[3], h_list[5]) if not is_beam_phase else 0.0
+
+            p1_pt = draw_anime_warrior(
                 frame, p1_x, p1_y,
-                color=(255, 130, 20),
+                color=(255, 140, 30),
+                sword_glow=(255, 180, 30),
                 facing=1,
-                punch=p1_punch,
-                kick=p1_kick,
-                flip_angle=flip1,
+                slash=p1_slash,
+                beam_pose=is_beam_phase,
                 hollow_head=True,
                 t=t,
             )
 
-            p2_x = int((WIDTH // 2) + dist + knockback + shake_x)
-            p2_y = GROUND_Y + shake_y
-            draw_becker_fighter(
+            p2_pt = draw_anime_warrior(
                 frame, p2_x, p2_y,
-                color=(0, 200, 255),
+                color=(0, 210, 255),
+                sword_glow=(0, 180, 255),
                 facing=-1,
-                punch=p2_punch,
-                kick=p2_kick,
-                flip_angle=0.0,
+                slash=p2_slash,
+                beam_pose=is_beam_phase,
                 hollow_head=False,
                 t=t,
             )
-            # إظهار قوس الضربة (Slash Arc) عند لكمات البرتقالي وركلات الأزرق
-            if p1_punch > 0.4:
-                draw_slash_arc(frame, (p1_x + 40, p1_y - 130), 110, -50, 40, (255, 220, 100), 16)
-            if p2_kick > 0.4:
-                draw_slash_arc(frame, (p2_x - 40, p2_y - 120), 120, 140, 230, (120, 230, 255), 16)
 
-            # إظهار غبار الأرضية عند لحظة الهبوط من الشقلبة (الثانية 7.1)
-            if 7.1 <= t <= 7.7:
-                draw_ground_impact(frame, p1_x, GROUND_Y, (t - 7.1) / 0.6)
+            if p1_slash > 0.35:
+                draw_slash_arc(frame, (p1_x + 45, p1_y - 140), 125, -60, 50, (255, 220, 90), 18)
+            if p2_slash > 0.35:
+                draw_slash_arc(frame, (p2_x - 45, p2_y - 140), 125, 130, 240, (100, 230, 255), 18)
 
-            if 7.1 <= t <= 7.8:
-                sr = int(30 + 360 * smoothstep((t - 7.1) / 0.7))
-                draw_circle(frame, (WIDTH // 2, GROUND_Y - 130), sr, (255, 160, 40), filled=False, thickness=7)
+            if 6.8 <= t <= 9.4:
+                beam_grow = smoothstep((t - 6.8) / 0.35)
+                push = smoothstep((t - 8.2) / 1.0) if t > 8.2 else 0.0
+                clash_x = int((WIDTH // 2) + push * 230 + shake_x)
+                clash_y = int(p1_pt[1])
+
+                b_thick = int((34 + 8 * np.sin(t * 40)) * beam_grow)
+                core_thick = max(4, b_thick // 2)
+
+                bx1 = int(p1_pt[0])
+                if bx1 < clash_x:
+                    frame[clash_y - b_thick : clash_y + b_thick, bx1:clash_x] = (255, 130, 20)
+                    frame[clash_y - core_thick : clash_y + core_thick, bx1:clash_x] = (255, 255, 255)
+
+                bx2 = int(p2_pt[0])
+                if clash_x < bx2:
+                    frame[clash_y - b_thick : clash_y + b_thick, clash_x:bx2] = (0, 190, 255)
+                    frame[clash_y - core_thick : clash_y + core_thick, clash_x:bx2] = (255, 255, 255)
+
+                clash_r = int((48 + 12 * np.cos(t * 35)) * beam_grow)
+                draw_circle(frame, (clash_x, clash_y), clash_r + 14, (255, 180, 60), filled=True)
+                draw_circle(frame, (clash_x, clash_y), clash_r, (255, 255, 255), filled=True)
 
             for p in particles:
                 dt = t - p["t0"]
                 if 0 <= dt < 0.75:
                     px = int(p["cx"] + p["vx"] * dt + shake_x)
-                    py = int(p["cy"] + p["vy"] * dt + 500 * (dt**2) + shake_y)
+                    py = int(p["cy"] + p["vy"] * dt + 480 * (dt**2) + shake_y)
                     s = max(2, int(p["size"] * (1 - dt / 0.75)))
                     x1, y1 = max(0, px), max(0, py)
                     x2, y2 = min(WIDTH, px + s), min(HEIGHT, py + s)
                     if x1 < x2 and y1 < y2:
                         frame[y1:y2, x1:x2] = p["color"]
 
-            # ومضة صدمة الأنمي (عكس الألوان لجزء من الثانية عند الضربات القوية)
             if impact_frame:
                 frame = 255 - frame
 
-            # حساب حركات الكاميرا السينمائية (تكبير Zoom + كاميرا جانبية Pan)
             cam_zoom = 1.0
             cam_fx = WIDTH // 2
-            cam_fy = GROUND_Y - 130
+            cam_fy = GROUND_Y - 135
 
-            if t < 1.2:
-                # لقطة جانبية تتابع البطل البرتقالي عند الدخول
+            if t < 1.1:
                 cam_zoom = 1.25
-                cam_fx = p1_x + 60
-            elif 4.8 <= t <= 6.5:
-                # تكبير تدريجي أثناء سلسلة الضربات المتسارعة (Combo)
-                cam_zoom = 1.15 + 0.25 * smoothstep((t - 4.8) / 1.7)
-            elif 6.6 <= t <= 7.4:
-                # تكبير قوي يتتبع الشقلبة الهوائية والضربة القاضية!
-                cam_zoom = 1.38
-                cam_fy = p1_y - 90
+                cam_fx = p1_x + 50
+            elif 5.4 <= t <= 6.7:
+                cam_zoom = 1.32
+                cam_fx = p1_x + 30
+            elif 6.8 <= t <= 9.2:
+                cam_zoom = 1.22
 
             frame = apply_camera(frame, cam_zoom, cam_fx, cam_fy)
+            frame = apply_bloom(frame, strength=0.4)
 
-            # رسم الأشرطة السينمائية بعد الكاميرا لتبقى ثابتة
             frame[:110, :] = (0, 0, 0)
             frame[HEIGHT - 110 :, :] = (0, 0, 0)
             return frame
 
         def make_sound(t):
-            # لحن أكشن إلكتروني متصاعد (Arpeggio Synth) + طبول + ضربات بيس
             notes = np.array((220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 440.0, 392.0))
             step_idx = np.asarray(t * 8, dtype=int) % len(notes)
             melody_freq = notes[step_idx]
-            synth = 0.09 * np.sign(np.sin(2 * np.pi * melody_freq * t)) * np.exp(-3 * ((t * 8) % 1))
-
-            # إيقاع طبول سريع (Kick & Hi-hat)
-            kick_drum = 0.22 * np.sin(2 * np.pi * 110 * np.exp(-12 * ((t * 4) % 1)) * ((t * 4) % 1))
+            synth = 0.08 * np.sign(np.sin(2 * np.pi * melody_freq * t)) * np.exp(-3 * ((t * 8) % 1))
+            kick_drum = 0.2 * np.sin(2 * np.pi * 110 * np.exp(-12 * ((t * 4) % 1)) * ((t * 4) % 1))
 
             boom = np.zeros_like(t, dtype=float)
             rng = np.random.default_rng(42)
             noise = rng.uniform(-1, 1, size=np.shape(t))
 
-            for idx, imp in enumerate(impacts):
+            for imp in impacts:
                 dt = t - imp
-                dur = 0.75 if idx == len(impacts) - 1 else 0.35
-                mask = (dt >= 0) & (dt < dur)
-                sub = np.sin(2 * np.pi * 130 * np.exp(-5 * np.maximum(0, dt)) * np.maximum(0, dt))
-                blast = 0.45 * noise * np.exp(-8 * np.maximum(0, dt))
-                boom += np.where(mask, 0.75 * (0.7 * sub + blast) * np.exp(-4 * np.maximum(0, dt)), 0.0)
+                mask = (dt >= 0) & (dt < 0.35)
+                clash_ring = np.sin(2 * np.pi * 880 * np.maximum(0, dt)) * np.exp(-12 * np.maximum(0, dt))
+                blast = 0.4 * noise * np.exp(-8 * np.maximum(0, dt))
+                boom += np.where(mask, 0.7 * (0.5 * clash_ring + blast), 0.0)
+
+            beam_mask = (t >= 6.8) & (t <= 9.5)
+            beam_hum = 0.35 * np.sin(2 * np.pi * 140 * t) + 0.25 * noise
+            boom += np.where(beam_mask, beam_hum, 0.0)
 
             wave = np.clip(synth + kick_drum + boom, -0.95, 0.95)
             if np.ndim(t) == 0:
@@ -389,7 +396,7 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
         final_video = video.with_audio(audio)
 
-        output_file = "anime_camera_action.mp4"
+        output_file = "epic_anime_battle.mp4"
         final_video.write_videofile(
             output_file,
             fps=FPS,
@@ -402,12 +409,12 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
         with open(output_file, "rb") as file:
             video_bytes = file.read()
 
-        st.success("تم إنتاج معركة الأنمي السينمائية بنجاح!")
+        st.success("تم إنتاج المعركة الملحمية الكاملة بنجاح!")
 
         b64_video = base64.b64encode(video_bytes).decode()
         video_html = f"""
         <div style="display: flex; justify-content: center;">
-            <video width="360" height="640" controls autoplay loop playsinline style="border-radius: 12px; border: 2px solid #ff8214;">
+            <video width="360" height="640" controls autoplay loop playsinline style="border-radius: 12px; border: 2px solid #ff8c1e;">
                 <source src="data:video/mp4;base64,{b64_video}" type="video/mp4">
             </video>
         </div>
@@ -415,8 +422,8 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
         st.markdown(video_html, unsafe_allow_html=True)
 
         st.download_button(
-            label="📥 تحميل الفيديو السينمائي (MP4)",
+            label="📥 تحميل المعركة الملحمية (MP4)",
             data=video_bytes,
-            file_name="anime_camera_action.mp4",
+            file_name="epic_anime_battle.mp4",
             mime="video/mp4",
         )
