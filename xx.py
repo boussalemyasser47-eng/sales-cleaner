@@ -27,8 +27,13 @@ if st.button("أنشئ مشهد أكشن الآن 💥"):
                     "vx": np.cos(angle) * speed,
                     "vy": np.sin(angle) * speed,
                     "size": random.randint(6, 18),
-                    "color": random.choice([,    # برتقالي ناري,   # أصفر ساطع,  # أبيض متوهج,    # أحمر قاني
-                    ]),
+                    "color": random.choice((
+                        (255, 100, 0),    # برتقالي ناري
+                        (255, 220, 50),   # أصفر ساطع
+                        (255, 255, 255),  # أبيض متوهج
+                        (255, 40, 40),    # أحمر قاني
+                    )),
+
                 })
 
         speed_lines = [
