@@ -57,16 +57,16 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                     "color": random.choice(palette),
                 })
 
-        def draw_limb(frame, p1, p2, color, thickness=11):
-            x1, y1 = int(p1[0]), int(p1[1])
-            x2, y2 = int(p2[0]), int(p2[1])
-            steps = max(abs(x2 - x1), abs(y2 - y1), 1)
-            xs = np.linspace(x1, x2, steps).astype(int)
-            ys = np.linspace(y1, y2, steps).astype(int)
+        # دالة رسم منحنى مرن ناعم (Bezier Curve) بدل الخطوط الجامدة
+        def draw_curve(frame, p0, p1, p2, color, thickness=11):
+            ts = np.linspace(0, 1, 28)
             r = thickness // 2
-            for x, y in zip(xs, ys):
-                x_min, x_max = max(0, x - r), min(WIDTH, x + r)
-                y_min, y_max = max(0, y - r), min(HEIGHT, y + r)
+            for t_val in ts:
+                # معادلة منحنى بيزيير التربيعي لانحناء الأطراف والظهر بمرونة
+                bx = int((1 - t_val) ** 2 * p0[0] + 2 * (1 - t_val) * t_val * p1[0] + t_val ** 2 * p2[0])
+                by = int((1 - t_val) ** 2 * p0[1] + 2 * (1 - t_val) * t_val * p1[1] + t_val ** 2 * p2[1])
+                x_min, x_max = max(0, bx - r), min(WIDTH, bx + r)
+                y_min, y_max = max(0, by - r), min(HEIGHT, by + r)
                 if x_min < x_max and y_min < y_max:
                     frame[y_min:y_max, x_min:x_max] = color
 
@@ -92,6 +92,89 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             sub_frame = frame[y_min:y_max, x_min:x_max]
             if mask.shape == sub_frame.shape[:2]:
                 sub_frame[mask] = color
+
+        def rotate_pt(pt, center, angle_rad):
+            ox, oy = center
+            px, py = pt
+            qx = ox + np.cos(angle_rad) * (px - ox) - np.sin(angle_rad) * (py - oy)
+            qy = oy + np.sin(angle_rad) * (px - ox) + np.cos(angle_rad) * (py - oy)
+            return (qx, qy)
+
+        # رسم شخصية Stick Figure مرنة بأسلوب Alan Becker مع أثر الحركة (Motion Trail)
+        def draw_becker_fighter(frame, cx, cy, color, facing=1, punch=0.0, kick=0.0, flip_angle=0.0, hollow_head=True, t=0.0):
+            # رسم 3 أطياف خلفية شفافة (Motion Blur / Smear) لإعطاء نعومة فائقة أثناء الحركة
+            ghost_steps = ((0.03, 0.25), (0.015, 0.5)) if (punch > 0.2 or kick > 0.2 or abs(flip_angle) > 0.1) else ()
+            layers = [(ghost_steps[0][0], tuple(int(c * 0.25) for c in color)),
+                      (ghost_steps[1][0], tuple(int(c * 0.5) for c in color)),
+                      (0.0, color)] if ghost_steps else [(0.0, color)]
+
+            for dt_lag, layer_col in layers:
+                t_eff = max(0.0, t - dt_lag)
+                cx_eff = cx - int(dt_lag * 350 * facing * max(punch, kick))
+                ang_eff = max(0.0, flip_angle - dt_lag * 10.0) if abs(flip_angle) > 0.01 else 0.0
+
+                pivot = (cx_eff, cy - 105)
+                def tr(pt):
+                    return rotate_pt(pt, pivot, ang_eff) if abs(ang_eff) > 0.01 else pt
+
+                # وضعية استعداد قتالية ديناميكية (انحناء مستمر بدل الوقوف المتخشب)
+                idle_bounce = np.sin(t_eff * 9.0) * 8
+                attack_drive = max(punch, kick)
+                stance_crouch = 18 + int(idle_bounce) + int(attack_drive * 12)
+                lean = int((22 + attack_drive * 38) * facing)
+
+                hip = tr((cx_eff - 6 * facing, cy - 88 + stance_crouch))
+                spine_mid = tr((cx_eff + lean * 0.4 - 8 * facing, cy - 128 + stance_crouch))
+                neck = tr((cx_eff + lean, cy - 162 + stance_crouch))
+                head = tr((cx_eff + int(lean * 1.25), cy - 194 + stance_crouch))
+
+                # 1. الرأس
+                if hollow_head:
+                    draw_circle(frame, head, 23, layer_col, filled=False, thickness=7)
+                else:
+                    draw_circle(frame, head, 23, layer_col, filled=True)
+
+                # 2. العمود الفقري المنحني بمرونة (Bezier Curve)
+                draw_curve(frame, neck, spine_mid, hip, layer_col, 11)
+
+                # 3. الساق الخلفية (مثنية بمرونة في وضعية قتال)
+                walk_phase = cx_eff * 0.09 * facing
+                walk_amp = max(0.0, 1.0 - attack_drive * 1.5)
+                s1 = np.sin(walk_phase) * 32 * walk_amp
+                l1 = max(0.0, np.cos(walk_phase)) * 24 * walk_amp
+
+                k1 = tr((cx_eff - 28 * facing + s1 * 0.6, cy - 46 + stance_crouch // 2 - l1 * 0.6))
+                f1 = tr((cx_eff - 42 * facing + s1, cy - l1))
+                draw_curve(frame, hip, k1, f1, layer_col, 10)
+
+                # 4. الساق الأمامية (منحنية في الوقفة ثم تمتد بركلة قوسية ناعمة)
+                s2 = np.sin(walk_phase + np.pi) * 32 * walk_amp
+                l2 = max(0.0, np.cos(walk_phase + np.pi)) * 24 * walk_amp
+                sk2 = (cx_eff + 24 * facing + s2 * 0.6, cy - 46 + stance_crouch // 2 - l2 * 0.6)
+                sf2 = (cx_eff + 36 * facing + s2, cy - l2)
+
+                kk2 = (cx_eff + 65 * facing, cy - 125)
+                kf2 = (cx_eff + 140 * facing, cy - 145)
+                ck2 = tr((sk2[0] + (kk2[0] - sk2[0]) * kick, sk2[1] + (kk2[1] - sk2[1]) * kick))
+                cf2 = tr((sf2[0] + (kf2[0] - sf2[0]) * kick, sf2[1] + (kf2[1] - sf2[1]) * kick))
+                draw_curve(frame, hip, ck2, cf2, layer_col, 10)
+
+                # 5. الذراع الخلفية (مرفوعة للدفاع بمرونة)
+                sh = (neck[0], neck[1] + 8)
+                be = tr((sh[0] - 28 * facing, sh[1] + 18 + int(idle_bounce * 0.5)))
+                bh = tr((sh[0] - 12 * facing, sh[1] - 12 + int(idle_bounce * 0.5)))
+                draw_curve(frame, sh, be, bh, layer_col, 9)
+
+                # 6. الذراع الأمامية (قبضة جاهزة ثم اندفاع خاطف)
+                ge = (sh[0] + 22 * facing, sh[1] + 22 - int(idle_bounce * 0.5))
+                gh = (sh[0] + 52 * facing, sh[1] - 6 - int(idle_bounce * 0.5))
+                pe = (sh[0] + 65 * facing, sh[1] - 10)
+                ph = (sh[0] + 135 * facing, sh[1] - 8)
+
+                ce = tr((ge[0] + (pe[0] - ge[0]) * punch, ge[1] + (pe[1] - ge[1]) * punch))
+                ch = tr((gh[0] + (ph[0] - gh[0]) * punch, gh[1] + (ph[1] - gh[1]) * punch))
+                draw_curve(frame, sh, ce, ch, layer_col, 9)
+
 
         # دالة تدوير نقطة حول مركز (لعمل الشقلبات الهوائية 360 درجة مثل Alan Becker)
         def rotate_pt(pt, center, angle_rad):
