@@ -338,28 +338,39 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
         final_video = video.with_audio(audio)
 
+        import base64
+
         output_file = "anime_action_2d.mp4"
         final_video.write_videofile(
             output_file,
             fps=FPS,
             codec="libx264",
             audio_codec="aac",
-            pixel_format="yuv420p",
+            temp_audiofile="temp-audio.m4a",
+            remove_temp=True,
+            preset="ultrafast",
+            ffmpeg_params=("-pix_fmt", "yuv420p", "-movflags", "+faststart"),
             logger=None,
         )
 
         with open(output_file, "rb") as file:
             video_bytes = file.read()
 
-        st.success("تم إنتاج معركة الأنمي بالمظهر الجديد بنجاح!")
+        st.success("تم إنتاج معركة الأنمي بنجاح! شاهدها بالأسفل:")
 
-        # عرض الفيديو في عمود أوسط ليظهر بالكامل دون الحاجة للتمرير
-        _, center_col, _ = st.columns((1, 2, 1))
-        with center_col:
-            st.video(video_bytes)
+        # عرض الفيديو بمشغل HTML5 مباشر مضمون العمل في جميع المتصفحات
+        b64_video = base64.b64encode(video_bytes).decode()
+        video_html = f"""
+        <div style="display: flex; justify-content: center;">
+            <video width="360" height="640" controls autoplay loop playsinline style="border-radius: 12px; border: 2px solid #00dcff;">
+                <source src="data:video/mp4;base64,{b64_video}" type="video/mp4">
+            </video>
+        </div>
+        """
+        st.markdown(video_html, unsafe_allow_html=True)
 
         st.download_button(
-            label="تحميل الفيديو (MP4)",
+            label="📥 تحميل الفيديو (MP4)",
             data=video_bytes,
             file_name="anime_action_2d.mp4",
             mime="video/mp4",
