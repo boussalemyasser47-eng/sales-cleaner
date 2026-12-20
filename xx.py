@@ -1,19 +1,7 @@
 import random
 import numpy as np
 import streamlit as st
-
-try:
-    # للإصدارات الحديثة (MoviePy 2.0+)
-    from moviepy import ColorClip, CompositeVideoClip
-    from moviepy.audio.AudioClip import AudioClip
-
-    IS_V2 = True
-except ImportError:
-    # للإصدارات القديمة (MoviePy 1.x)
-    from moviepy.editor import ColorClip, CompositeVideoClip
-    from moviepy.audio.AudioClip import AudioClip
-
-    IS_V2 = False
+from moviepy import AudioClip, VideoClip
 
 st.title("🎬 صانع الفيديو العشوائي")
 
@@ -23,59 +11,73 @@ if st.button("أنشئ فيديو عشوائي الآن"):
         DURATION = 5
         FPS = 24
 
-        bg_color = (
-            random.randint(20, 100),
-            random.randint(20, 100),
-            random.randint(50, 150),
-        )
-        background = ColorClip(
-            size=(WIDTH, HEIGHT), color=bg_color, duration=DURATION
+        # 1. إعداد لون الخلفية وبيانات المربعات العشوائية
+        bg_color = np.array(
+            [
+                random.randint(20, 100),
+                random.randint(20, 100),
+                random.randint(50, 150),
+            ],
+            dtype=np.uint8,
         )
 
-        clips = [background]
+        boxes = []
         for _ in range(15):
-            box_size = random.randint(40, 120)
-            box_color = (
-                random.randint(100, 255),
-                random.randint(100, 255),
-                random.randint(100, 255),
-            )
-            start_x = random.randint(0, WIDTH - box_size)
-            start_y = random.randint(0, HEIGHT - box_size)
-            speed_x = random.randint(-200, 200)
-            speed_y = random.randint(-200, 200)
+            boxes.append({
+                "size": random.randint(40, 120),
+                "color": np.array(
+                    [
+                        random.randint(100, 255),
+                        random.randint(100, 255),
+                        random.randint(100, 255),
+                    ],
+                    dtype=np.uint8,
+                ),
+                "sx": random.randint(0, WIDTH - 120),
+                "sy": random.randint(0, HEIGHT - 120),
+                "vx": random.randint(-200, 200),
+                "vy": random.randint(-200, 200),
+            })
 
-            box = ColorClip(
-                size=(box_size, box_size), color=box_color, duration=DURATION
-            )
-            pos_func = lambda t, sx=start_x, sy=start_y, vx=speed_x, vy=speed_y: (
-                sx + vx * t,
-                sy + vy * t,
-            )
+        # 2. دالة رسم كل إطار مباشرة باستخدام NumPy (سريعة وبدون أخطاء أبعاد)
+        def make_frame(t):
+            frame = np.full((HEIGHT, WIDTH, 3), bg_color, dtype=np.uint8)
+            for b in boxes:
+                x1 = int(b["sx"] + b["vx"] * t)
+                y1 = int(b["sy"] + b["vy"] * t)
+                x2 = x1 + b["size"]
+                y2 = y1 + b["size"]
 
-            box = (
-                box.with_position(pos_func)
-                if IS_V2
-                else box.set_position(pos_func)
-            )
-            clips.append(box)
+                # قص الإحداثيات لتبقى دائماً داخل حدود الشاشة
+                cx1, cy1 = max(0, x1), max(0, y1)
+                cx2, cy2 = min(WIDTH, x2), min(HEIGHT, y2)
 
+                if cx1 < cx2 and cy1 < cy2:
+                    frame[cy1:cy2, cx1:cx2] = b["color"]
+            return frame
+
+        # 3. توليد صوت ستيريو عشوائي متوافق مع MoviePy 2.0
         freq = random.randint(220, 660)
 
         def make_sound(t):
-            return np.sin(
+            wave = 0.3 * np.sin(
                 2 * np.pi * freq * t * (1 + 0.5 * np.sin(2 * np.pi * 2 * t))
             )
+            if np.ndim(t) == 0:
+                return np.array([wave, wave])
+            return np.column_stack([wave, wave])
 
+        video = VideoClip(make_frame, duration=DURATION)
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
-        video = CompositeVideoClip(clips)
-        final_video = (
-            video.with_audio(audio) if IS_V2 else video.set_audio(audio)
-        )
+        final_video = video.with_audio(audio)
 
         output_file = "random_result.mp4"
         final_video.write_videofile(
-            output_file, fps=FPS, codec="libx264", audio_codec="aac"
+            output_file,
+            fps=FPS,
+            codec="libx264",
+            audio_codec="aac",
+            logger=None,
         )
 
         st.success("تم إنشاء الفيديو بنجاح!")
@@ -88,4 +90,3 @@ if st.button("أنشئ فيديو عشوائي الآن"):
                 file_name="random_video.mp4",
                 mime="video/mp4",
             )
-
