@@ -100,6 +100,31 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
             sub_frame = frame[y_min:y_max, x_min:x_max]
             if mask.shape == sub_frame.shape[:2]:
                 sub_frame[mask] = color
+        # 1. رسم قوس ضربة أنمي حاد (Slash Arc) عند اللكمات والركلات
+        def draw_slash_arc(frame, center, radius, start_deg, end_deg, color, thickness=14):
+            cx, cy = int(center[0]), int(center[1])
+            angles = np.linspace(np.deg2rad(start_deg), np.deg2rad(end_deg), 25)
+            for idx, ang in enumerate(angles):
+                # تدرج السماكة ليكون القوس مدبباً من الأطراف وعريضاً في المنتصف
+                taper = np.sin((idx / max(1, len(angles) - 1)) * np.pi)
+                r_thick = max(2, int((thickness * taper) // 2))
+                px = int(cx + np.cos(ang) * radius)
+                py = int(cy + np.sin(ang) * radius)
+                x1, x2 = max(0, px - r_thick), min(WIDTH, px + r_thick)
+                y1, y2 = max(0, py - r_thick), min(HEIGHT, py + r_thick)
+                if x1 < x2 and y1 < y2:
+                    frame[y1:y2, x1:x2] = color
+
+        # 2. رسم غبار الأرضية وتصدعاتها عند القفز والضربات
+        def draw_ground_impact(frame, cx, cy, progress, color=(150, 160, 180)):
+            if progress <= 0 or progress >= 1:
+                return
+            spread = int(120 * progress)
+            size = max(2, int(18 * (1 - progress)))
+            for side in (-1, 1):
+                dx = int(cx + side * spread)
+                dy = int(cy - 25 * np.sin(progress * np.pi))
+                draw_circle(frame, (dx, dy), size, color, filled=True)
 
         def rotate_pt(pt, center, angle_rad):
             ox, oy = center
@@ -278,6 +303,15 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
                 hollow_head=False,
                 t=t,
             )
+            # إظهار قوس الضربة (Slash Arc) عند لكمات البرتقالي وركلات الأزرق
+            if p1_punch > 0.4:
+                draw_slash_arc(frame, (p1_x + 40, p1_y - 130), 110, -50, 40, (255, 220, 100), 16)
+            if p2_kick > 0.4:
+                draw_slash_arc(frame, (p2_x - 40, p2_y - 120), 120, 140, 230, (120, 230, 255), 16)
+
+            # إظهار غبار الأرضية عند لحظة الهبوط من الشقلبة (الثانية 7.1)
+            if 7.1 <= t <= 7.7:
+                draw_ground_impact(frame, p1_x, GROUND_Y, (t - 7.1) / 0.6)
 
             if 7.1 <= t <= 7.8:
                 sr = int(30 + 360 * smoothstep((t - 7.1) / 0.7))
