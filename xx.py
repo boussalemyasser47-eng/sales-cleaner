@@ -1,64 +1,72 @@
 import random
-from moviepy import ColorClip, CompositeVideoClip, TextClip
+from moviepy import ColorClip, CompositeVideoClip
 from moviepy.audio.AudioClip import AudioClip
 import numpy as np
+import streamlit as st
 
-# 1. إعدادات الفيديو الأساسية
-WIDTH, HEIGHT = 720, 1280  # مقاس فيديو طولي (Shorts/Reels)
-DURATION = 5  # مدة الفيديو بالثواني
-FPS = 24  # عدد الإطارات في الثانية
+st.title("🎬 صانع الفيديو العشوائي")
 
-# 2. إنشاء خلفية بلون عشوائي
-bg_color = (
-    random.randint(20, 100),
-    random.randint(20, 100),
-    random.randint(50, 150),
-)
-background = ColorClip(
-    size=(WIDTH, HEIGHT), color=bg_color, duration=DURATION
-)
+if st.button("أنشئ فيديو عشوائي الآن"):
+    with st.spinner("جاري توليد الفيديو... يرجى الانتظار بضع ثوانٍ"):
+        WIDTH, HEIGHT = 720, 1280
+        DURATION = 5
+        FPS = 24
 
-# 3. إنشاء مربعات ملونة تتحرك عشوائياً في الشاشة
-clips = [background]
-for i in range(15):  # 15 شكل عشوائي
-    box_size = random.randint(40, 120)
-    box_color = (
-        random.randint(100, 255),
-        random.randint(100, 255),
-        random.randint(100, 255),
-    )
-
-    # نقطة البداية والسرعة العشوائية
-    start_x = random.randint(0, WIDTH - box_size)
-    start_y = random.randint(0, HEIGHT - box_size)
-    speed_x = random.randint(-200, 200)
-    speed_y = random.randint(-200, 200)
-
-    box = ColorClip(
-        size=(box_size, box_size), color=box_color, duration=DURATION
-    )
-    # تحريك المربع مع مرور الوقت (t)
-    box = box.with_position(
-        lambda t, sx=start_x, sy=start_y, vx=speed_x, vy=speed_y: (
-            sx + vx * t,
-            sy + vy * t,
+        bg_color = (
+            random.randint(20, 100),
+            random.randint(20, 100),
+            random.randint(50, 150),
         )
-    )
-    clips.append(box)
+        background = ColorClip(
+            size=(WIDTH, HEIGHT), color=bg_color, duration=DURATION
+        )
 
-# 4. توليد صوت إلكتروني عشوائي (موجة صوتية برمجية)
-freq = random.randint(220, 660)  # تردد نغمة عشوائي
+        clips = [background]
+        for _ in range(15):
+            box_size = random.randint(40, 120)
+            box_color = (
+                random.randint(100, 255),
+                random.randint(100, 255),
+                random.randint(100, 255),
+            )
+            start_x = random.randint(0, WIDTH - box_size)
+            start_y = random.randint(0, HEIGHT - box_size)
+            speed_x = random.randint(-200, 200)
+            speed_y = random.randint(-200, 200)
 
+            box = ColorClip(
+                size=(box_size, box_size), color=box_color, duration=DURATION
+            )
+            box = box.with_position(
+                lambda t, sx=start_x, sy=start_y, vx=speed_x, vy=speed_y: (
+                    sx + vx * t,
+                    sy + vy * t,
+                )
+            )
+            clips.append(box)
 
-def make_sound(t):
-    # توليد نغمة تتغير سرعتها مع الوقت
-    return np.sin(2 * np.pi * freq * t * (1 + 0.5 * np.sin(2 * np.pi * 2 * t)))
+        freq = random.randint(220, 660)
 
+        def make_sound(t):
+            return np.sin(
+                2 * np.pi * freq * t * (1 + 0.5 * np.sin(2 * np.pi * 2 * t))
+            )
 
-audio = AudioClip(make_sound, duration=DURATION, fps=44100)
+        audio = AudioClip(make_sound, duration=DURATION, fps=44100)
+        final_video = CompositeVideoClip(clips).with_audio(audio)
 
-# 5. دمج العناصر وتصدير الفيديو النهائي
-final_video = CompositeVideoClip(clips).with_audio(audio)
-final_video.write_videofile("random_result.mp4", fps=FPS, codec="libx264")
+        output_file = "random_result.mp4"
+        final_video.write_videofile(
+            output_file, fps=FPS, codec="libx264", audio_codec="aac"
+        )
 
-print("تم إنشاء الفيديو بنجاح باسم random_result.mp4!")
+        st.success("تم إنشاء الفيديو بنجاح!")
+        st.video(output_file)
+
+        with open(output_file, "rb") as file:
+            st.download_button(
+                label="تحميل الفيديو (MP4)",
+                data=file,
+                file_name="random_video.mp4",
+                mime="video/mp4",
+            )
