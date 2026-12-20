@@ -345,6 +345,7 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             fps=FPS,
             codec="libx264",
             audio_codec="aac",
+            pixel_format="yuv420p",
             logger=None,
         )
 
