@@ -76,17 +76,25 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             r = int(radius)
             if r <= 0:
                 return
-            y_min, y_max = max(0, cy - r - thickness), min(HEIGHT, cy + r + thickness + 1)
-            x_min, x_max = max(0, cx - r - thickness), min(WIDTH, cx + r + thickness + 1)
+            pad = r + thickness
+            y_min = max(0, cy - pad)
+            y_max = min(HEIGHT, cy + pad + 1)
+            x_min = max(0, cx - pad)
+            x_max = min(WIDTH, cx + pad + 1)
             if y_min >= y_max or x_min >= x_max:
                 return
-            yy, xx = np.ogrid[y_min:y_max, x_min:x_max]
-            dist_sq = (xx - cx) ** 2 + (yy - cy) ** 2
+            ys = np.arange(y_min, y_max)[:, None]
+            xs = np.arange(x_min, x_max)[None, :]
+            dist_sq = (xs - cx) ** 2 + (ys - cy) ** 2
             if filled:
                 mask = dist_sq <= r ** 2
             else:
-                mask = (dist_sq <= (r + thickness // 2) ** 2) & (dist_sq >= max(0, r - thickness // 2) ** 2)
-            frame[y_min:y_max, x_min:x_max][mask] = color
+                inner = max(0, r - thickness // 2) ** 2
+                outer = (r + thickness // 2) ** 2
+                mask = (dist_sq <= outer) & (dist_sq >= inner)
+            sub_frame = frame[y_min:y_max, x_min:x_max]
+            if mask.shape == sub_frame.shape[:2]:
+                sub_frame[mask] = color
 
         def draw_pro_fighter(frame, cx, cy, main_color, glow_color, accent_color, facing=1, punch_amt=0.0, kick_amt=0.0, lean=0.0, breathe=0.0):
             # ظل أرضي تحت المقاتل
