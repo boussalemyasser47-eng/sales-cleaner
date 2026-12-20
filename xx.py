@@ -1,8 +1,19 @@
 import random
-from moviepy import ColorClip, CompositeVideoClip
-from moviepy.audio.AudioClip import AudioClip
 import numpy as np
 import streamlit as st
+
+try:
+    # للإصدارات الحديثة (MoviePy 2.0+)
+    from moviepy import ColorClip, CompositeVideoClip
+    from moviepy.audio.AudioClip import AudioClip
+
+    IS_V2 = True
+except ImportError:
+    # للإصدارات القديمة (MoviePy 1.x)
+    from moviepy.editor import ColorClip, CompositeVideoClip
+    from moviepy.audio.AudioClip import AudioClip
+
+    IS_V2 = False
 
 st.title("🎬 صانع الفيديو العشوائي")
 
@@ -37,11 +48,15 @@ if st.button("أنشئ فيديو عشوائي الآن"):
             box = ColorClip(
                 size=(box_size, box_size), color=box_color, duration=DURATION
             )
-            box = box.with_position(
-                lambda t, sx=start_x, sy=start_y, vx=speed_x, vy=speed_y: (
-                    sx + vx * t,
-                    sy + vy * t,
-                )
+            pos_func = lambda t, sx=start_x, sy=start_y, vx=speed_x, vy=speed_y: (
+                sx + vx * t,
+                sy + vy * t,
+            )
+
+            box = (
+                box.with_position(pos_func)
+                if IS_V2
+                else box.set_position(pos_func)
             )
             clips.append(box)
 
@@ -53,7 +68,10 @@ if st.button("أنشئ فيديو عشوائي الآن"):
             )
 
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
-        final_video = CompositeVideoClip(clips).with_audio(audio)
+        video = CompositeVideoClip(clips)
+        final_video = (
+            video.with_audio(audio) if IS_V2 else video.set_audio(audio)
+        )
 
         output_file = "random_result.mp4"
         final_video.write_videofile(
@@ -70,3 +88,4 @@ if st.button("أنشئ فيديو عشوائي الآن"):
                 file_name="random_video.mp4",
                 mime="video/mp4",
             )
+
