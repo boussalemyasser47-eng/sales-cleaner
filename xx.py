@@ -21,10 +21,11 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
         )
 
         # تجهيز خلفية متدرجة اللون مسبقاً لسرعة الرندر
-        y_grad = np.linspace(0, 1, HEIGHT)[:, None, None]
+        y_grad = np.reshape(np.linspace(0, 1, HEIGHT), (HEIGHT, 1, 1))
         BASE_BG = (
             y_grad * np.array((12, 16, 32)) + (1 - y_grad) * np.array((35, 20, 55))
         ).astype(np.uint8)
+
 
         def smoothstep(x):
             x = np.clip(x, 0.0, 1.0)
