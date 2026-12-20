@@ -3,10 +3,10 @@ from moviepy import AudioClip, VideoClip
 import numpy as np
 import streamlit as st
 
-st.title("🔥 معركة ستيك فيجر أكشن بأسلوب Alan Becker")
+st.title("🎬 صانع معارك الأنمي السينمائية (كاميرا ديناميكية + مؤثرات)")
 
-if st.button("أنشئ معركة Stick Figure الآن ⚡"):
-    with st.spinner("جاري تحريك الشقلبات والضربات المتسارعة..."):
+if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
+    with st.spinner("جاري تحريك الكاميرا والمؤثرات البصرية والموسيقى..."):
         WIDTH, HEIGHT = 720, 1280
         DURATION = 8
         FPS = 30
@@ -14,15 +14,15 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
 
         impacts = (1.4, 2.6, 3.6, 4.4, 5.0, 5.5, 5.9, 6.2, 6.5, 7.1)
         palette = (
-            (255, 110, 20),   # برتقالي (لون The Second Coming)
-            (0, 220, 255),    # أزرق سماوي
-            (50, 255, 100),   # أخضر نيون
-            (255, 230, 50),   # أصفر ساطع
+            (255, 110, 20),
+            (0, 220, 255),
+            (50, 255, 100),
+            (255, 230, 50),
         )
 
         y_grad = np.reshape(np.linspace(0, 1, HEIGHT), (HEIGHT, 1, 1))
         grad_col = (
-            y_grad * np.array((15, 18, 28)) + (1 - y_grad) * np.array((30, 35, 52))
+            y_grad * np.array((12, 15, 26)) + (1 - y_grad) * np.array((28, 32, 50))
         ).astype(np.uint8)
         BASE_BG = np.repeat(grad_col, WIDTH, axis=1)
 
@@ -41,10 +41,10 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
         for idx, imp_time in enumerate(impacts):
             cx = WIDTH // 2 + random.randint(-40, 40)
             cy = GROUND_Y - 140
-            count = 65 if idx == len(impacts) - 1 else 25
+            count = 70 if idx == len(impacts) - 1 else 28
             for _ in range(count):
                 angle = random.uniform(0, 2 * np.pi)
-                speed = random.uniform(350, 1400)
+                speed = random.uniform(350, 1450)
                 particles.append({
                     "t0": imp_time,
                     "cx": cx,
@@ -55,8 +55,20 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                     "color": random.choice(palette),
                 })
 
+        # تجهيز خطوط السرعة الجانبية (Anime Speed Lines)
+        speed_lines = [
+            {
+                "y": random.randint(150, HEIGHT - 150),
+                "speed": random.randint(2500, 4500),
+                "len": random.randint(140, 320),
+                "thick": random.randint(2, 5),
+                "off": random.uniform(0, 5),
+            }
+            for _ in range(22)
+        ]
+
         def draw_curve(frame, p0, p1, p2, color, thickness=11):
-            ts = np.linspace(0, 1, 28)
+            ts = np.linspace(0, 1, 26)
             r = thickness // 2
             for t_val in ts:
                 bx = int((1 - t_val) ** 2 * p0[0] + 2 * (1 - t_val) * t_val * p1[0] + t_val ** 2 * p2[0])
@@ -96,11 +108,27 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             qy = oy + np.sin(angle_rad) * (px - ox) + np.cos(angle_rad) * (py - oy)
             return (qx, qy)
 
+        # دالة تطبيق الكاميرا السينمائية (Zoom + Pan) على الإطار بالكامل
+        def apply_camera(frame, zoom, focus_x, focus_y):
+            if zoom <= 1.01 and focus_x == WIDTH // 2 and focus_y == HEIGHT // 2:
+                return frame
+            crop_w = int(WIDTH / zoom)
+            crop_h = int(HEIGHT / zoom)
+            x1 = int(np.clip(focus_x - crop_w // 2, 0, WIDTH - crop_w))
+            y1 = int(np.clip(focus_y - crop_h // 2, 0, HEIGHT - crop_h))
+            cropped = frame[y1 : y1 + crop_h, x1 : x1 + crop_w]
+            # تكبير سريع باستخدام Nearest-Neighbor للحفاظ على حدة خطوط الأنمي وسرعة الرندر
+            row_idx = (np.arange(HEIGHT) * crop_h // HEIGHT)
+            col_idx = (np.arange(WIDTH) * crop_w // WIDTH)
+            return cropped[np.reshape(row_idx, (-1, 1)), np.reshape(col_idx, (1, -1))]
+
         def draw_becker_fighter(frame, cx, cy, color, facing=1, punch=0.0, kick=0.0, flip_angle=0.0, hollow_head=True, t=0.0):
             ghost_steps = ((0.03, 0.25), (0.015, 0.5)) if (punch > 0.2 or kick > 0.2 or abs(flip_angle) > 0.1) else ()
-            layers = [(ghost_steps[0][0], tuple(int(c * 0.25) for c in color)),
-                      (ghost_steps[1][0], tuple(int(c * 0.5) for c in color)),
-                      (0.0, color)] if ghost_steps else [(0.0, color)]
+            layers = (
+                (ghost_steps[0][0], tuple(int(c * 0.25) for c in color)),
+                (ghost_steps[1][0], tuple(int(c * 0.5) for c in color)),
+                (0.0, color),
+            ) if ghost_steps else ((0.0, color),)
 
             for dt_lag, layer_col in layers:
                 t_eff = max(0.0, t - dt_lag)
@@ -161,17 +189,19 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 ce = tr((ge[0] + (pe[0] - ge[0]) * punch, ge[1] + (pe[1] - ge[1]) * punch))
                 ch = tr((gh[0] + (ph[0] - gh[0]) * punch, gh[1] + (ph[1] - gh[1]) * punch))
                 draw_curve(frame, sh, ce, ch, layer_col, 9)
-
         def make_frame(t):
             flash = 0.0
             shake_x, shake_y = 0, 0
+            impact_frame = False
 
             for idx, imp in enumerate(impacts):
                 dt = t - imp
+                if 0 <= dt < 0.04:
+                    impact_frame = True  # ومضة صدمة الأنمي (Impact Frame) لجزء من الثانية!
                 if 0 <= dt < 0.25:
                     intensity = (1 - dt / 0.25) ** 2
                     flash = max(flash, intensity * 0.7)
-                    amp = 30 if idx == len(impacts) - 1 else 14
+                    amp = 32 if idx == len(impacts) - 1 else 15
                     shake_x += int(random.uniform(-amp, amp) * intensity)
                     shake_y += int(random.uniform(-amp, amp) * intensity)
 
@@ -179,6 +209,18 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             if flash > 0.01:
                 tint = np.array((int(90 * flash), int(50 * flash), int(20 * flash)), dtype=np.uint8)
                 frame = np.clip(frame.astype(np.int16) + tint, 0, 255).astype(np.uint8)
+
+            h_list = [get_hit(t, imp, span=0.2) for imp in impacts]
+            active_hit = max(h_list)
+
+            # رسم خطوط السرعة الجانبية عند الهجمات المتسارعة (من الثانية 4.2 إلى 7.5)
+            if 4.2 <= t <= 7.5 or active_hit > 0.3:
+                for line in speed_lines:
+                    lx = int(((t + line["off"]) * line["speed"]) % (WIDTH + line["len"]) - line["len"])
+                    ly = line["y"]
+                    x1, x2 = max(0, lx), min(WIDTH, lx + line["len"])
+                    if x1 < x2:
+                        frame[ly : ly + line["thick"], x1:x2] = (160, 200, 255)
 
             gy = GROUND_Y + shake_y
             if 0 <= gy < HEIGHT - 20:
@@ -192,7 +234,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 frame[by : by + bs, bx : bx + bs] = (45, 55, 80)
                 frame[by + 4 : by + bs - 4, bx + 4 : bx + bs - 4] = (255, 130, 30) if int(t * 5) % 4 == b_idx else (30, 38, 58)
 
-            h_list = [get_hit(t, imp, span=0.2) for imp in impacts]
             p1_punch = max(h_list[0], h_list[2], h_list[4], h_list[6], h_list[8])
             p1_kick = max(h_list[1], h_list[9])
             p2_punch = max(h_list[3], h_list[7])
@@ -208,7 +249,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             if t < 1.0:
                 dist = 300 - 140 * smoothstep(t / 1.0)
             else:
-                active_hit = max(h_list)
                 dist = 160 - 95 * active_hit
 
             knockback = 230 * smoothstep((t - 7.1) / 0.7) if t > 7.1 else 0
@@ -254,26 +294,57 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                     if x1 < x2 and y1 < y2:
                         frame[y1:y2, x1:x2] = p["color"]
 
+            # ومضة صدمة الأنمي (عكس الألوان لجزء من الثانية عند الضربات القوية)
+            if impact_frame:
+                frame = 255 - frame
+
+            # حساب حركات الكاميرا السينمائية (تكبير Zoom + كاميرا جانبية Pan)
+            cam_zoom = 1.0
+            cam_fx = WIDTH // 2
+            cam_fy = GROUND_Y - 130
+
+            if t < 1.2:
+                # لقطة جانبية تتابع البطل البرتقالي عند الدخول
+                cam_zoom = 1.25
+                cam_fx = p1_x + 60
+            elif 4.8 <= t <= 6.5:
+                # تكبير تدريجي أثناء سلسلة الضربات المتسارعة (Combo)
+                cam_zoom = 1.15 + 0.25 * smoothstep((t - 4.8) / 1.7)
+            elif 6.6 <= t <= 7.4:
+                # تكبير قوي يتتبع الشقلبة الهوائية والضربة القاضية!
+                cam_zoom = 1.38
+                cam_fy = p1_y - 90
+
+            frame = apply_camera(frame, cam_zoom, cam_fx, cam_fy)
+
+            # رسم الأشرطة السينمائية بعد الكاميرا لتبقى ثابتة
             frame[:110, :] = (0, 0, 0)
             frame[HEIGHT - 110 :, :] = (0, 0, 0)
             return frame
 
         def make_sound(t):
-            freq = 110 + 30 * t
-            beat = 0.12 * np.sin(2 * np.pi * freq * t) * (np.sin(2 * np.pi * (3 + t * 0.8) * t) > 0)
+            # لحن أكشن إلكتروني متصاعد (Arpeggio Synth) + طبول + ضربات بيس
+            notes = np.array((220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 440.0, 392.0))
+            step_idx = (t * 8).astype(int) % len(notes)
+            melody_freq = notes[step_idx]
+            synth = 0.09 * np.sign(np.sin(2 * np.pi * melody_freq * t)) * np.exp(-3 * ((t * 8) % 1))
+
+            # إيقاع طبول سريع (Kick & Hi-hat)
+            kick_drum = 0.22 * np.sin(2 * np.pi * 110 * np.exp(-12 * ((t * 4) % 1)) * ((t * 4) % 1))
+
             boom = np.zeros_like(t, dtype=float)
             rng = np.random.default_rng(42)
             noise = rng.uniform(-1, 1, size=np.shape(t))
 
             for idx, imp in enumerate(impacts):
                 dt = t - imp
-                dur = 0.7 if idx == len(impacts) - 1 else 0.35
+                dur = 0.75 if idx == len(impacts) - 1 else 0.35
                 mask = (dt >= 0) & (dt < dur)
                 sub = np.sin(2 * np.pi * 130 * np.exp(-5 * np.maximum(0, dt)) * np.maximum(0, dt))
-                blast = 0.4 * noise * np.exp(-8 * np.maximum(0, dt))
+                blast = 0.45 * noise * np.exp(-8 * np.maximum(0, dt))
                 boom += np.where(mask, 0.75 * (0.7 * sub + blast) * np.exp(-4 * np.maximum(0, dt)), 0.0)
 
-            wave = np.clip(beat + boom, -0.95, 0.95)
+            wave = np.clip(synth + kick_drum + boom, -0.95, 0.95)
             if np.ndim(t) == 0:
                 return np.array((wave, wave))
             return np.column_stack((wave, wave))
@@ -284,7 +355,7 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
         final_video = video.with_audio(audio)
 
-        output_file = "becker_action_2d.mp4"
+        output_file = "anime_camera_action.mp4"
         final_video.write_videofile(
             output_file,
             fps=FPS,
@@ -297,7 +368,7 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
         with open(output_file, "rb") as file:
             video_bytes = file.read()
 
-        st.success("تم إنتاج معركة Stick Figure بأسلوب Alan Becker بنجاح!")
+        st.success("تم إنتاج معركة الأنمي السينمائية بنجاح!")
 
         b64_video = base64.b64encode(video_bytes).decode()
         video_html = f"""
@@ -310,9 +381,8 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
         st.markdown(video_html, unsafe_allow_html=True)
 
         st.download_button(
-            label="📥 تحميل الفيديو (MP4)",
+            label="📥 تحميل الفيديو السينمائي (MP4)",
             data=video_bytes,
-            file_name="becker_action_2d.mp4",
+            file_name="anime_camera_action.mp4",
             mime="video/mp4",
         )
-
