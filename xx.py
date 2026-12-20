@@ -78,13 +78,21 @@ if st.button("أنشئ المعركة الاحترافية الآن ⚔️"):
             frame[y_min:y_max, x_min:x_max][mask] = color
 
         def draw_pro_fighter(frame, cx, cy, main_color, glow_color, facing=1, punch_amt=0.0, kick_amt=0.0, lean=0.0, breathe=0.0):
+            # حساب دورة المشي تلقائياً كلما تحركت الشخصية أفقياً (cx)
+            walk_phase = cx * 0.08 * facing
+            # تقليل حركة المشي عند توجيه ركلة حتى لا تتعارض الحركتان
+            walk_amp = max(0.0, 1.0 - kick_amt * 1.5)
+
+            # ارتداد خفيف للجسم للأعلى والأسفل مع كل خطوة
+            step_bob = int(abs(np.sin(walk_phase)) * 8 * walk_amp)
             lean_px = int(lean * 28 * facing)
-            crouch = int(breathe * 5)
+            crouch = int(breathe * 4) - step_bob
 
             hip = (cx, cy - 85 + crouch)
             neck = (cx + lean_px, cy - 165 + crouch)
             head = (cx + int(lean_px * 1.35), cy - 195 + crouch)
 
+            # 1. الرأس والوشاح
             draw_circle(frame, head, 26, glow_color, filled=True)
             draw_circle(frame, head, 21, main_color, filled=True)
             eye = (head[0] + 10 * facing, head[1] - 3)
@@ -95,15 +103,24 @@ if st.button("أنشئ المعركة الاحترافية الآن ⚔️"):
             draw_limb(frame, (head[0] - 10 * facing, head[1]), scarf_mid, (255, 50, 70), 8)
             draw_limb(frame, scarf_mid, scarf_end, (200, 30, 50), 6)
 
+            # 2. الجذع
             draw_limb(frame, neck, hip, main_color, 14)
 
-            back_knee = (cx - 25 * facing, cy - 42 + crouch // 2)
-            back_foot = (cx - 48 * facing, cy)
+            # 3. الساق الخلفية (تتحرك بالتناوب وترتفع عند الخطوة)
+            stride1 = np.sin(walk_phase) * 35 * walk_amp
+            lift1 = max(0.0, np.cos(walk_phase)) * 22 * walk_amp
+
+            back_knee = (cx - 10 * facing + stride1 * 0.6, cy - 42 + crouch // 2 - lift1 * 0.6)
+            back_foot = (cx - 15 * facing + stride1, cy - lift1)
             draw_limb(frame, hip, back_knee, main_color, 12)
             draw_limb(frame, back_knee, back_foot, main_color, 11)
 
-            stand_knee = (cx + 25 * facing, cy - 42 + crouch // 2)
-            stand_foot = (cx + 45 * facing, cy)
+            # 4. الساق الأمامية (تتحرك عكس الساق الخلفية + تتحول لركلة بسلاسة)
+            stride2 = np.sin(walk_phase + np.pi) * 35 * walk_amp
+            lift2 = max(0.0, np.cos(walk_phase + np.pi)) * 22 * walk_amp
+
+            stand_knee = (cx + 10 * facing + stride2 * 0.6, cy - 42 + crouch // 2 - lift2 * 0.6)
+            stand_foot = (cx + 15 * facing + stride2, cy - lift2)
 
             kick_knee = (cx + 55 * facing, cy - 105)
             kick_foot = (cx + 125 * facing, cy - 135)
@@ -122,14 +139,17 @@ if st.button("أنشئ المعركة الاحترافية الآن ⚔️"):
             if kick_amt > 0.4:
                 draw_circle(frame, curr_foot, int(14 * kick_amt), glow_color, filled=True)
 
+            # 5. الذراع الخلفية (تتأرجح بعكس حركة الساق الأمامية لتوازن طبيعي)
             shoulder = (neck[0], neck[1] + 12)
-            back_elbow = (shoulder[0] - 25 * facing, shoulder[1] + 25)
-            back_hand = (shoulder[0] - 10 * facing, shoulder[1] + 5)
+            arm_swing = -stride2 * 0.4
+            back_elbow = (shoulder[0] - 25 * facing + arm_swing, shoulder[1] + 25)
+            back_hand = (shoulder[0] - 10 * facing + arm_swing * 1.3, shoulder[1] + 5)
             draw_limb(frame, shoulder, back_elbow, main_color, 10)
             draw_limb(frame, back_elbow, back_hand, main_color, 9)
 
-            guard_elbow = (shoulder[0] + 15 * facing, shoulder[1] + 30)
-            guard_hand = (shoulder[0] + 45 * facing, shoulder[1] + 5)
+            # 6. الذراع الأمامية (تتأرجح أثناء المشي ثم تمتد للكمة)
+            guard_elbow = (shoulder[0] + 15 * facing - arm_swing, shoulder[1] + 30)
+            guard_hand = (shoulder[0] + 45 * facing - arm_swing * 1.3, shoulder[1] + 5)
 
             punch_elbow = (shoulder[0] + 55 * facing, shoulder[1] - 2)
             punch_hand = (shoulder[0] + 115 * facing, shoulder[1] - 5)
@@ -146,6 +166,7 @@ if st.button("أنشئ المعركة الاحترافية الآن ⚔️"):
             draw_limb(frame, curr_elbow, curr_hand, main_color, 10)
             if punch_amt > 0.4:
                 draw_circle(frame, curr_hand, int(14 * punch_amt), glow_color, filled=True)
+
         def draw_hud(frame, hp1, hp2):
             bar_w, bar_h = 260, 22
             frame[135 : 135 + bar_h, 40 : 40 + bar_w] = (50, 60, 80)
