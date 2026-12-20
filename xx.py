@@ -63,13 +63,12 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             ys = np.linspace(y1, y2, steps).astype(int)
             r = thickness // 2
             for x, y in zip(xs, ys):
-                if r <= x < WIDTH - r and r <= y < HEIGHT - r:
-                    frame[y - r : y + r, x - r : x + r] = color
-
-        # دالة رسم طرف متوهج (طبقة هالة خارجية + لون أساسي)
-        def draw_neon_limb(frame, p1, p2, main_color, glow_color, thickness=12):
-            draw_limb(frame, p1, p2, glow_color, thickness + 8)
-            draw_limb(frame, p1, p2, main_color, thickness)
+                x_min = max(0, x - r)
+                x_max = min(WIDTH, x + r)
+                y_min = max(0, y - r)
+                y_max = min(HEIGHT, y + r)
+                if x_min < x_max and y_min < y_max:
+                    frame[y_min:y_max, x_min:x_max] = color
 
         def draw_circle(frame, center, radius, color, filled=True, thickness=4):
             cx, cy = int(center[0]), int(center[1])
@@ -83,8 +82,8 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             x_max = min(WIDTH, cx + pad + 1)
             if y_min >= y_max or x_min >= x_max:
                 return
-            ys = np.arange(y_min, y_max)[:, None]
-            xs = np.arange(x_min, x_max)[None, :]
+            ys = np.reshape(np.arange(y_min, y_max), (-1, 1))
+            xs = np.reshape(np.arange(x_min, x_max), (1, -1))
             dist_sq = (xs - cx) ** 2 + (ys - cy) ** 2
             if filled:
                 mask = dist_sq <= r ** 2
@@ -95,6 +94,7 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             sub_frame = frame[y_min:y_max, x_min:x_max]
             if mask.shape == sub_frame.shape[:2]:
                 sub_frame[mask] = color
+
 
         def draw_pro_fighter(frame, cx, cy, main_color, glow_color, accent_color, facing=1, punch_amt=0.0, kick_amt=0.0, lean=0.0, breathe=0.0):
             # ظل أرضي تحت المقاتل
