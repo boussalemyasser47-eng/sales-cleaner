@@ -337,7 +337,6 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
         video = VideoClip(make_frame, duration=DURATION)
         audio = AudioClip(make_sound, duration=DURATION, fps=44100)
         final_video = video.with_audio(audio)
-
         import base64
 
         output_file = "anime_action_2d.mp4"
@@ -346,10 +345,6 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             fps=FPS,
             codec="libx264",
             audio_codec="aac",
-            temp_audiofile="temp-audio.m4a",
-            remove_temp=True,
-            preset="ultrafast",
-            ffmpeg_params=("-pix_fmt", "yuv420p", "-movflags", "+faststart"),
             logger=None,
         )
 
@@ -358,7 +353,6 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
 
         st.success("تم إنتاج معركة الأنمي بنجاح! شاهدها بالأسفل:")
 
-        # عرض الفيديو بمشغل HTML5 مباشر مضمون العمل في جميع المتصفحات
         b64_video = base64.b64encode(video_bytes).decode()
         video_html = f"""
         <div style="display: flex; justify-content: center;">
