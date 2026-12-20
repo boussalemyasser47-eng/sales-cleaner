@@ -325,7 +325,7 @@ if st.button("أنشئ معركة الأنمي السينمائية 🔥"):
         def make_sound(t):
             # لحن أكشن إلكتروني متصاعد (Arpeggio Synth) + طبول + ضربات بيس
             notes = np.array((220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 440.0, 392.0))
-            step_idx = (t * 8).astype(int) % len(notes)
+            step_idx = np.asarray(t * 8, dtype=int) % len(notes)
             melody_freq = notes[step_idx]
             synth = 0.09 * np.sign(np.sin(2 * np.pi * melody_freq * t)) * np.exp(-3 * ((t * 8) % 1))
 
