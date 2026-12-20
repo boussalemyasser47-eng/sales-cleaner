@@ -344,7 +344,7 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             fps=FPS,
             codec="libx264",
             audio_codec="aac",
-            ffmpeg_params=["-pix_fmt", "yuv420p"],
+            pixel_format="yuv420p",
             logger=None,
         )
 
@@ -352,7 +352,11 @@ if st.button("أنشئ المعركة بالمظهر الجديد 🔥"):
             video_bytes = file.read()
 
         st.success("تم إنتاج معركة الأنمي بالمظهر الجديد بنجاح!")
-        st.video(video_bytes)
+
+        # عرض الفيديو في عمود أوسط ليظهر بالكامل دون الحاجة للتمرير
+        _, center_col, _ = st.columns((1, 2, 1))
+        with center_col:
+            st.video(video_bytes)
 
         st.download_button(
             label="تحميل الفيديو (MP4)",
