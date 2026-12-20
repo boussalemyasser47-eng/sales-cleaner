@@ -12,7 +12,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
         FPS = 30
         GROUND_Y = 950
 
-        # إيقاع ضربات متسارع (يبدأ بطيئاً ثم يتسارع مثل Rush E!)
         impacts = (1.4, 2.6, 3.6, 4.4, 5.0, 5.5, 5.9, 6.2, 6.5, 7.1)
         palette = (
             (255, 110, 20),   # برتقالي (لون The Second Coming)
@@ -38,7 +37,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 return 1.0 - smoothstep((t - hit_time) / span)
             return 0.0
 
-        # شرارات ومكعبات صغيرة تتطاير عند الاصطدام
         particles = []
         for idx, imp_time in enumerate(impacts):
             cx = WIDTH // 2 + random.randint(-40, 40)
@@ -57,12 +55,10 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                     "color": random.choice(palette),
                 })
 
-        # دالة رسم منحنى مرن ناعم (Bezier Curve) بدل الخطوط الجامدة
         def draw_curve(frame, p0, p1, p2, color, thickness=11):
             ts = np.linspace(0, 1, 28)
             r = thickness // 2
             for t_val in ts:
-                # معادلة منحنى بيزيير التربيعي لانحناء الأطراف والظهر بمرونة
                 bx = int((1 - t_val) ** 2 * p0[0] + 2 * (1 - t_val) * t_val * p1[0] + t_val ** 2 * p2[0])
                 by = int((1 - t_val) ** 2 * p0[1] + 2 * (1 - t_val) * t_val * p1[1] + t_val ** 2 * p2[1])
                 x_min, x_max = max(0, bx - r), min(WIDTH, bx + r)
@@ -100,77 +96,72 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             qy = oy + np.sin(angle_rad) * (px - ox) + np.cos(angle_rad) * (py - oy)
             return (qx, qy)
 
-
-        # دالة تدوير نقطة حول مركز (لعمل الشقلبات الهوائية 360 درجة مثل Alan Becker)
-        def rotate_pt(pt, center, angle_rad):
-            ox, oy = center
-            px, py = pt
-            qx = ox + np.cos(angle_rad) * (px - ox) - np.sin(angle_rad) * (py - oy)
-            qy = oy + np.sin(angle_rad) * (px - ox) + np.cos(angle_rad) * (py - oy)
-            return (qx, qy)
-
-        # رسم شخصية Stick Figure بأسلوب Alan Becker (رأس مفرغ + أطراف مرنة + شقلبة)
         def draw_becker_fighter(frame, cx, cy, color, facing=1, punch=0.0, kick=0.0, flip_angle=0.0, hollow_head=True, t=0.0):
-            # مركز الدوران للشقلبات الهوائية
-            pivot = (cx, cy - 110)
+            ghost_steps = ((0.03, 0.25), (0.015, 0.5)) if (punch > 0.2 or kick > 0.2 or abs(flip_angle) > 0.1) else ()
+            layers = [(ghost_steps[0][0], tuple(int(c * 0.25) for c in color)),
+                      (ghost_steps[1][0], tuple(int(c * 0.5) for c in color)),
+                      (0.0, color)] if ghost_steps else [(0.0, color)]
 
-            def tr(pt):
-                return rotate_pt(pt, pivot, flip_angle) if abs(flip_angle) > 0.01 else pt
+            for dt_lag, layer_col in layers:
+                t_eff = max(0.0, t - dt_lag)
+                cx_eff = cx - int(dt_lag * 350 * facing * max(punch, kick))
+                ang_eff = max(0.0, flip_angle - dt_lag * 10.0) if abs(flip_angle) > 0.01 else 0.0
 
-            walk_phase = cx * 0.09 * facing
-            walk_amp = max(0.0, 1.0 - max(punch, kick) * 1.5)
-            bob = int(abs(np.sin(walk_phase)) * 7 * walk_amp)
-            lean = int((max(punch, kick) * 32) * facing)
+                pivot = (cx_eff, cy - 105)
+                def tr(pt):
+                    return rotate_pt(pt, pivot, ang_eff) if abs(ang_eff) > 0.01 else pt
 
-            hip = tr((cx, cy - 85 + bob))
-            neck = tr((cx + lean, cy - 160 + bob))
-            head = tr((cx + int(lean * 1.3), cy - 192 + bob))
+                idle_bounce = np.sin(t_eff * 9.0) * 8
+                attack_drive = max(punch, kick)
+                stance_crouch = 18 + int(idle_bounce) + int(attack_drive * 12)
+                lean = int((22 + attack_drive * 38) * facing)
 
-            # 1. الرأس (مفرغ مثل The Second Coming أو مصمت مثل باقي الشخصيات)
-            if hollow_head:
-                draw_circle(frame, head, 23, color, filled=False, thickness=7)
-            else:
-                draw_circle(frame, head, 23, color, filled=True)
+                hip = tr((cx_eff - 6 * facing, cy - 88 + stance_crouch))
+                spine_mid = tr((cx_eff + lean * 0.4 - 8 * facing, cy - 128 + stance_crouch))
+                neck = tr((cx_eff + lean, cy - 162 + stance_crouch))
+                head = tr((cx_eff + int(lean * 1.25), cy - 194 + stance_crouch))
 
-            # 2. الجذع المرن
-            draw_limb(frame, neck, hip, color, 11)
+                if hollow_head:
+                    draw_circle(frame, head, 23, layer_col, filled=False, thickness=7)
+                else:
+                    draw_circle(frame, head, 23, layer_col, filled=True)
 
-            # 3. الساقان بحركة ركض سريعة أو ركلة طائرة
-            s1 = np.sin(walk_phase) * 38 * walk_amp
-            l1 = max(0.0, np.cos(walk_phase)) * 28 * walk_amp
-            k1 = tr((cx - 10 * facing + s1 * 0.6, cy - 42 + bob - l1 * 0.6))
-            f1 = tr((cx - 15 * facing + s1, cy - l1))
-            draw_limb(frame, hip, k1, color, 10)
-            draw_limb(frame, k1, f1, color, 9)
+                draw_curve(frame, neck, spine_mid, hip, layer_col, 11)
 
-            s2 = np.sin(walk_phase + np.pi) * 38 * walk_amp
-            l2 = max(0.0, np.cos(walk_phase + np.pi)) * 28 * walk_amp
-            sk2 = (cx + 10 * facing + s2 * 0.6, cy - 42 + bob - l2 * 0.6)
-            sf2 = (cx + 15 * facing + s2, cy - l2)
+                walk_phase = cx_eff * 0.09 * facing
+                walk_amp = max(0.0, 1.0 - attack_drive * 1.5)
+                s1 = np.sin(walk_phase) * 32 * walk_amp
+                l1 = max(0.0, np.cos(walk_phase)) * 24 * walk_amp
 
-            kk2 = (cx + 55 * facing, cy - 105)
-            kf2 = (cx + 128 * facing, cy - 135)
-            ck2 = tr((sk2[0] + (kk2[0] - sk2[0]) * kick, sk2[1] + (kk2[1] - sk2[1]) * kick))
-            cf2 = tr((sf2[0] + (kf2[0] - sf2[0]) * kick, sf2[1] + (kf2[1] - sf2[1]) * kick))
-            draw_limb(frame, hip, ck2, color, 10)
-            draw_limb(frame, ck2, cf2, color, 9)
+                k1 = tr((cx_eff - 28 * facing + s1 * 0.6, cy - 46 + stance_crouch // 2 - l1 * 0.6))
+                f1 = tr((cx_eff - 42 * facing + s1, cy - l1))
+                draw_curve(frame, hip, k1, f1, layer_col, 10)
 
-            # 4. الذراعان بحركة قتالية سريعة
-            sh = (neck[0], neck[1] + 10)
-            be = tr((sh[0] - 25 * facing - s2 * 0.3, sh[1] + 24))
-            bh = tr((sh[0] - 10 * facing - s2 * 0.5, sh[1] + 4))
-            draw_limb(frame, sh, be, color, 9)
-            draw_limb(frame, be, bh, color, 8)
+                s2 = np.sin(walk_phase + np.pi) * 32 * walk_amp
+                l2 = max(0.0, np.cos(walk_phase + np.pi)) * 24 * walk_amp
+                sk2 = (cx_eff + 24 * facing + s2 * 0.6, cy - 46 + stance_crouch // 2 - l2 * 0.6)
+                sf2 = (cx_eff + 36 * facing + s2, cy - l2)
 
-            ge = (sh[0] + 18 * facing + s2 * 0.3, sh[1] + 26)
-            gh = (sh[0] + 44 * facing + s2 * 0.5, sh[1] + 4)
-            pe = (sh[0] + 58 * facing, sh[1] - 4)
-            ph = (sh[0] + 122 * facing, sh[1] - 6)
+                kk2 = (cx_eff + 65 * facing, cy - 125)
+                kf2 = (cx_eff + 140 * facing, cy - 145)
+                ck2 = tr((sk2[0] + (kk2[0] - sk2[0]) * kick, sk2[1] + (kk2[1] - sk2[1]) * kick))
+                cf2 = tr((sf2[0] + (kf2[0] - sf2[0]) * kick, sf2[1] + (kf2[1] - sf2[1]) * kick))
+                draw_curve(frame, hip, ck2, cf2, layer_col, 10)
 
-            ce = tr((ge[0] + (pe[0] - ge[0]) * punch, ge[1] + (pe[1] - ge[1]) * punch))
-            ch = tr((gh[0] + (ph[0] - gh[0]) * punch, gh[1] + (ph[1] - gh[1]) * punch))
-            draw_limb(frame, sh, ce, color, 9)
-            draw_limb(frame, ce, ch, color, 8)
+                sh = (neck[0], neck[1] + 8)
+                be = tr((sh[0] - 28 * facing, sh[1] + 18 + int(idle_bounce * 0.5)))
+                bh = tr((sh[0] - 12 * facing, sh[1] - 12 + int(idle_bounce * 0.5)))
+                draw_curve(frame, sh, be, bh, layer_col, 9)
+
+                ge = (sh[0] + 22 * facing, sh[1] + 22 - int(idle_bounce * 0.5))
+                gh = (sh[0] + 52 * facing, sh[1] - 6 - int(idle_bounce * 0.5))
+                pe = (sh[0] + 65 * facing, sh[1] - 10)
+                ph = (sh[0] + 135 * facing, sh[1] - 8)
+
+                ce = tr((ge[0] + (pe[0] - ge[0]) * punch, ge[1] + (pe[1] - ge[1]) * punch))
+                ch = tr((gh[0] + (ph[0] - gh[0]) * punch, gh[1] + (ph[1] - gh[1]) * punch))
+                draw_curve(frame, sh, ce, ch, layer_col, 9)
+
         def make_frame(t):
             flash = 0.0
             shake_x, shake_y = 0, 0
@@ -189,13 +180,11 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 tint = np.array((int(90 * flash), int(50 * flash), int(20 * flash)), dtype=np.uint8)
                 frame = np.clip(frame.astype(np.int16) + tint, 0, 255).astype(np.uint8)
 
-            # أرضية الساحة + مكعبات طاقة عائمة (تذكرنا بعالم Animation vs. Minecraft)
             gy = GROUND_Y + shake_y
             if 0 <= gy < HEIGHT - 20:
                 frame[gy : gy + 5, :] = (255, 140, 40)
                 frame[gy + 5 : HEIGHT - 110, :] = (20, 24, 36)
 
-            # رسم مكعبات طاقة في الخلفية تتفاعل مع الإيقاع
             for b_idx in range(4):
                 bx = 120 + b_idx * 160 + shake_x // 2
                 by = 320 + int(25 * np.sin(t * 4 + b_idx)) + shake_y // 2
@@ -203,14 +192,12 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 frame[by : by + bs, bx : bx + bs] = (45, 55, 80)
                 frame[by + 4 : by + bs - 4, bx + 4 : bx + bs - 4] = (255, 130, 30) if int(t * 5) % 4 == b_idx else (30, 38, 58)
 
-            # حساب سلسلة الضربات المتسارعة (Combo)
             h_list = [get_hit(t, imp, span=0.2) for imp in impacts]
             p1_punch = max(h_list[0], h_list[2], h_list[4], h_list[6], h_list[8])
             p1_kick = max(h_list[1], h_list[9])
             p2_punch = max(h_list[3], h_list[7])
             p2_kick = h_list[5]
 
-            # شقلبة هوائية كاملة (360 درجة) للبطل البرتقالي قبل الضربة القاضية!
             flip1 = 0.0
             jump1 = 0
             if 6.6 <= t <= 7.2:
@@ -218,7 +205,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 flip1 = prog * 2 * np.pi
                 jump1 = int(np.sin(prog * np.pi) * 180)
 
-            # حركة الاقتراب والاندفاع
             if t < 1.0:
                 dist = 300 - 140 * smoothstep(t / 1.0)
             else:
@@ -227,7 +213,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
 
             knockback = 230 * smoothstep((t - 7.1) / 0.7) if t > 7.1 else 0
 
-            # البطل البرتقالي (رأس مفرغ مثل The Second Coming)
             p1_x = int((WIDTH // 2) - dist + shake_x)
             p1_y = GROUND_Y - jump1 + shake_y
             draw_becker_fighter(
@@ -241,7 +226,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 t=t,
             )
 
-            # الخصم الأزرق (رأس مصمت مثل Blue)
             p2_x = int((WIDTH // 2) + dist + knockback + shake_x)
             p2_y = GROUND_Y + shake_y
             draw_becker_fighter(
@@ -255,12 +239,10 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
                 t=t,
             )
 
-            # موجة صدمة عند الضربة النهائية
             if 7.1 <= t <= 7.8:
                 sr = int(30 + 360 * smoothstep((t - 7.1) / 0.7))
                 draw_circle(frame, (WIDTH // 2, GROUND_Y - 130), sr, (255, 160, 40), filled=False, thickness=7)
 
-            # تطاير المكعبات والشرارات
             for p in particles:
                 dt = t - p["t0"]
                 if 0 <= dt < 0.75:
@@ -277,7 +259,6 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             return frame
 
         def make_sound(t):
-            # إيقاع موسيقي متسارع مع ضربات بيس عند كل لكمة
             freq = 110 + 30 * t
             beat = 0.12 * np.sin(2 * np.pi * freq * t) * (np.sin(2 * np.pi * (3 + t * 0.8) * t) > 0)
             boom = np.zeros_like(t, dtype=float)
@@ -334,3 +315,4 @@ if st.button("أنشئ معركة Stick Figure الآن ⚡"):
             file_name="becker_action_2d.mp4",
             mime="video/mp4",
         )
+
